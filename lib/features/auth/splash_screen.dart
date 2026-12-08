@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../core/nuwo_logo.dart';
+import '../../core/nuwo_logo.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
