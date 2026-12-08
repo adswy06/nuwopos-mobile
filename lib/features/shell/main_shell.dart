@@ -20,20 +20,46 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final primary = Theme.of(context).colorScheme.primary;
 
-    final tabs = <({String label, IconData icon, Widget page})>[];
+    final tabs = <({String label, IconData icon, IconData activeIcon, Widget page})>[];
 
     if (auth.hasPermission('pos.checkout')) {
-      tabs.add((label: 'Kasir', icon: Icons.point_of_sale_rounded, page: const PosScreen()));
+      tabs.add((
+        label: 'Kasir',
+        icon: Icons.point_of_sale_outlined,
+        activeIcon: Icons.point_of_sale_rounded,
+        page: const PosScreen(),
+      ));
     }
     if (auth.hasPermission('report.view')) {
-      tabs.add((label: 'Owner', icon: Icons.analytics_outlined, page: const OwnerDashboardScreen()));
+      tabs.add((
+        label: 'Owner',
+        icon: Icons.analytics_outlined,
+        activeIcon: Icons.analytics_rounded,
+        page: const OwnerDashboardScreen(),
+      ));
     }
     if (auth.hasPermission('stock.view') || auth.hasPermission('hpp.view')) {
-      tabs.add((label: 'Stok & HPP', icon: Icons.inventory_2_outlined, page: const InventoryHppScreen()));
+      tabs.add((
+        label: 'Stok & HPP',
+        icon: Icons.inventory_2_outlined,
+        activeIcon: Icons.inventory_2_rounded,
+        page: const InventoryHppScreen(),
+      ));
     }
-    tabs.add((label: 'Absensi', icon: Icons.fingerprint_rounded, page: const AttendanceScreen()));
-    tabs.add((label: 'Akun', icon: Icons.person_outline_rounded, page: const AccountScreen()));
+    tabs.add((
+      label: 'Absensi',
+      icon: Icons.fingerprint_outlined,
+      activeIcon: Icons.fingerprint_rounded,
+      page: const AttendanceScreen(),
+    ));
+    tabs.add((
+      label: 'Akun',
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      page: const AccountScreen(),
+    ));
 
     final safeIndex = _index >= tabs.length ? 0 : _index;
 
@@ -42,19 +68,28 @@ class _MainShellState extends State<MainShell> {
         index: safeIndex,
         children: tabs.map((t) => t.page).toList(),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: safeIndex,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: tabs
-            .map(
-              (t) => NavigationDestination(
-                icon: Icon(t.icon),
-                label: t.label,
-              ),
-            )
-            .toList(),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+        ),
+        child: NavigationBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          indicatorColor: primary.withValues(alpha: 0.12),
+          selectedIndex: safeIndex,
+          onDestinationSelected: (i) => setState(() => _index = i),
+          destinations: tabs
+              .map(
+                (t) => NavigationDestination(
+                  icon: Icon(t.icon, color: const Color(0xFF64748B)),
+                  selectedIcon: Icon(t.activeIcon, color: primary),
+                  label: t.label,
+                ),
+              )
+              .toList(),
+        ),
       ),
     );
   }
 }
-

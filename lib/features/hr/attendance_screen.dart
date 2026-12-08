@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
@@ -76,10 +78,26 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       _error = null;
     });
     try {
+      final photo = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.front,
+        imageQuality: 55,
+        maxWidth: 640,
+      );
+      if (photo == null) {
+        if (mounted) {
+          setState(() => _error = 'Foto selfie wajib diambil untuk absen masuk.');
+        }
+        return;
+      }
+
+      final bytes = await photo.readAsBytes();
+      final selfieDataUri = 'data:image/jpeg;base64,${base64Encode(bytes)}';
       final pos = await _getLocation();
       await api.dio.post('/hr/my-attendance/clock-in', data: {
         if (pos != null) 'latitude': pos.latitude,
         if (pos != null) 'longitude': pos.longitude,
+        'selfie_base64': selfieDataUri,
       });
       await _load();
       if (mounted) {
@@ -144,27 +162,63 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                isClockedIn ? 'Status: Sedang Bekerja' : 'Status: Belum Absen Masuk',
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                              ),
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                height: 50,
-                                child: FilledButton.icon(
-                                  onPressed: _submitting ? null : (isClockedIn ? _clockOut : _clockIn),
-                                  icon: Icon(isClockedIn ? Icons.logout_rounded : Icons.login_rounded),
-                                  label: Text(isClockedIn ? 'Absen Pulang' : 'Absen Masuk (GPS)'),
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: isClockedIn
+                                ? [const Color(0xFF065F46), const Color(0xFF059669)]
+                                : [const Color(0xFF1E3A8A), Theme.of(context).colorScheme.primary],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  isClockedIn ? 'Sedang Bekerja' : 'Belum Absen Masuk',
+                                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.gps_fixed, size: 13, color: Colors.white),
+                                      SizedBox(width: 4),
+                                      Text('GPS Aktif', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            SizedBox(
+                              height: 50,
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: isClockedIn ? const Color(0xFF065F46) : const Color(0xFF1E3A8A),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                ),
+                                onPressed: _submitting ? null : (isClockedIn ? _clockOut : _clockIn),
+                                icon: Icon(isClockedIn ? Icons.logout_rounded : Icons.login_rounded),
+                                label: Text(
+                                  isClockedIn ? 'Absen Pulang' : 'Absen Masuk (Selfie & GPS)',
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
                                 ),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 16),

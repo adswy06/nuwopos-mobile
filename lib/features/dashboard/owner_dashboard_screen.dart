@@ -47,17 +47,28 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme;
+    final auth = context.watch<AuthProvider>();
+    final primary = Theme.of(context).colorScheme.primary;
     final comparisons = List<Map<String, dynamic>>.from(
       (_data?['outlet_comparison'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
     );
     final openShifts = List<Map<String, dynamic>>.from(
       (_data?['open_shifts'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
     );
+    final todaySales = double.tryParse((_data?['today_sales'] ?? 0).toString()) ?? 0;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dashboard Owner'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Dashboard Owner', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(
+              auth.tenant?['name']?.toString() ?? 'Ringkasan Usaha',
+              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+            ),
+          ],
+        ),
         actions: [
           IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _loadDashboard),
         ],
@@ -71,66 +82,204 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      Card(
-                        color: color.primaryContainer,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Omzet Hari Ini', style: TextStyle(color: color.onPrimaryContainer)),
-                              const SizedBox(height: 6),
-                              Text(
-                                AppConfig.formatRp((_data?['today_sales'] ?? 0) as num),
-                                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: color.onPrimaryContainer,
-                                    ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '${_data?['today_transactions'] ?? 0} transaksi • ${_data?['low_stock_count'] ?? 0} stok menipis',
-                                style: TextStyle(fontSize: 13, color: color.onPrimaryContainer),
-                              ),
-                              if (_data?['today_gross_profit'] != null) ...[
-                                const Divider(height: 20),
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [const Color(0xFF1E3A8A), primary, const Color(0xFF3B82F6)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: primary.withValues(alpha: 0.25),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
                                 Text(
-                                  'Modal (HPP): ${AppConfig.formatRp(_data!['today_hpp'] as num)}',
-                                  style: TextStyle(fontSize: 13, color: color.onPrimaryContainer),
+                                  'Omzet Hari Ini',
+                                  style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 13.5),
                                 ),
-                                Text(
-                                  'Laba Kotor: ${AppConfig.formatRp(_data!['today_gross_profit'] as num)}',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: color.onPrimaryContainer,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '${_data?['today_transactions'] ?? 0} Transaksi',
+                                    style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
                                   ),
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              AppConfig.formatRp(todaySales),
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            if (_data?['today_gross_profit'] != null) ...[
+                              const SizedBox(height: 14),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('Modal (HPP)', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11.5)),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            AppConfig.formatRp(_data!['today_hpp']),
+                                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Container(width: 1, height: 28, color: Colors.white.withValues(alpha: 0.25)),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text('Laba Kotor', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11.5)),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            AppConfig.formatRp(_data!['today_gross_profit']),
+                                            style: const TextStyle(color: Color(0xFFBBF7D0), fontWeight: FontWeight.w800, fontSize: 14),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
-                          ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      Text('Perbandingan Cabang Hari Ini', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.amber.shade50,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Icon(Icons.warning_amber_rounded, color: Colors.amber.shade700),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('${_data?['low_stock_count'] ?? 0}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                        const Text('Stok Menipis', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: Colors.green.shade50,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Icon(Icons.point_of_sale_rounded, color: Colors.green.shade700),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text('${openShifts.length}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                        const Text('Shift Aktif', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      const Text('Perbandingan Cabang Hari Ini', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                       const SizedBox(height: 8),
                       if (comparisons.isEmpty)
                         const Card(child: ListTile(title: Text('Belum ada data cabang.')))
                       else
-                        ...comparisons.map(
-                          (o) => Card(
-                            child: ListTile(
-                              title: Text(o['outlet_name'].toString(), style: const TextStyle(fontWeight: FontWeight.w600)),
-                              subtitle: Text('${o['tx_count']} transaksi'),
-                              trailing: Text(
-                                AppConfig.formatRp(o['today_sales'] as num),
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                        ...comparisons.map((o) {
+                          final oSales = double.tryParse(o['today_sales'].toString()) ?? 0;
+                          final ratio = todaySales > 0 ? (oSales / todaySales).clamp(0.0, 1.0) : 0.0;
+                          return Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(o['outlet_name'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+                                      Text(
+                                        AppConfig.formatRp(oSales),
+                                        style: TextStyle(fontWeight: FontWeight.bold, color: primary),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text('${o['tx_count']} transaksi', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                  const SizedBox(height: 8),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: LinearProgressIndicator(
+                                      value: ratio,
+                                      minHeight: 6,
+                                      backgroundColor: const Color(0xFFE2E8F0),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      Text('Shift Kasir Aktif (${openShifts.length})', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                          );
+                        }),
+                      const SizedBox(height: 18),
+                      Text('Shift Kasir Aktif (${openShifts.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                       const SizedBox(height: 8),
                       if (openShifts.isEmpty)
                         const Card(child: ListTile(title: Text('Tidak ada shift yang sedang terbuka.')))
@@ -138,9 +287,17 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                         ...openShifts.map(
                           (s) => Card(
                             child: ListTile(
-                              leading: const Icon(Icons.person_pin_circle_outlined),
-                              title: Text('${s['cashier_name']} • ${s['outlet_name']}'),
-                              subtitle: Text('Modal awal: ${AppConfig.formatRp(double.tryParse(s['opening_cash'].toString()) ?? 0)}'),
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.green.shade50,
+                                child: Icon(Icons.storefront_rounded, color: Colors.green.shade700, size: 20),
+                              ),
+                              title: Text('${s['cashier_name']} • ${s['outlet_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text('Modal awal: ${AppConfig.formatRp(s['opening_cash'])}'),
+                              trailing: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
+                                child: Text('Buka', style: TextStyle(fontSize: 11, color: Colors.green.shade700, fontWeight: FontWeight.bold)),
+                              ),
                             ),
                           ),
                         ),
@@ -150,4 +307,3 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
     );
   }
 }
-

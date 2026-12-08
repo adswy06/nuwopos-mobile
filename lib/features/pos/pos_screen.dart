@@ -200,9 +200,21 @@ class _PosScreenState extends State<PosScreen> {
                           final qtyInCart = _cart[id]?.qty ?? 0;
                           final price = double.tryParse(p['sell_price'].toString()) ?? 0;
                           final stock = double.tryParse(p['stock_qty'].toString()) ?? 0;
+                          final stockColor = stock <= 0
+                              ? Colors.red
+                              : stock <= 5
+                                  ? Colors.orange
+                                  : Colors.green;
 
                           return Card(
                             clipBehavior: Clip.antiAlias,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              side: BorderSide(
+                                color: qtyInCart > 0 ? color.primary : const Color(0xFFE2E8F0),
+                                width: qtyInCart > 0 ? 1.6 : 1,
+                              ),
+                            ),
                             child: InkWell(
                               onTap: () => _addProduct(p),
                               child: Padding(
@@ -214,10 +226,15 @@ class _PosScreenState extends State<PosScreen> {
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Expanded(
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: color.primary.withValues(alpha: 0.08),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
                                           child: Text(
-                                            p['sku']?.toString() ?? '',
-                                            style: TextStyle(fontSize: 11, color: color.onSurfaceVariant),
+                                            p['sku']?.toString() ?? 'MENU',
+                                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color.primary),
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
@@ -243,18 +260,28 @@ class _PosScreenState extends State<PosScreen> {
                                       p['name'].toString(),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0F172A)),
                                     ),
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
                                           AppConfig.formatRp(price),
-                                          style: TextStyle(fontWeight: FontWeight.bold, color: color.primary),
+                                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: color.primary),
                                         ),
-                                        Text(
-                                          'Stok ${stock.toInt()}',
-                                          style: TextStyle(fontSize: 11, color: color.onSurfaceVariant),
+                                        Row(
+                                          children: [
+                                            Container(
+                                              width: 6,
+                                              height: 6,
+                                              decoration: BoxDecoration(color: stockColor, shape: BoxShape.circle),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              '${stock.toInt()}',
+                                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
