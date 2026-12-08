@@ -27,6 +27,8 @@ class _PosScreenState extends State<PosScreen> {
   String? _error;
   List<Map<String, dynamic>> _categories = [];
   List<Map<String, dynamic>> _products = [];
+  List<Map<String, dynamic>> _openBills = [];
+  Map<String, dynamic>? _activeOpenBill;
   int? _selectedCategoryId;
   String _search = '';
   final Map<int, _CartLine> _cart = {};
@@ -49,8 +51,12 @@ class _PosScreenState extends State<PosScreen> {
     });
     try {
       final api = context.read<AuthProvider>().api;
-      final res = await api.dio.get('/pos/catalog');
-      final data = res.data['data'] as Map<String, dynamic>;
+      final [catRes, billsRes] = await Future.wait([
+        api.dio.get('/pos/catalog'),
+        api.dio.get('/pos/transactions', queryParameters: {'status': 'open'}),
+      ]);
+      final data = catRes.data['data'] as Map<String, dynamic>;
+      final billsList = billsRes.data['data'] as List? ?? [];
       if (mounted) {
         setState(() {
           _categories = List<Map<String, dynamic>>.from(
@@ -58,6 +64,9 @@ class _PosScreenState extends State<PosScreen> {
           );
           _products = List<Map<String, dynamic>>.from(
             (data['products'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
+          );
+          _openBills = List<Map<String, dynamic>>.from(
+            billsList.map((e) => Map<String, dynamic>.from(e as Map)),
           );
         });
       }
@@ -104,13 +113,35 @@ class _PosScreenState extends State<PosScreen> {
       builder: (_) => _CheckoutSheet(
         cart: _cart,
         idempotencyKey: idempotencyKey,
+        activeOpenBill: _activeOpenBill,
         onCartChanged: () => setState(() {}),
       ),
     );
     if (completed == true && mounted) {
-      setState(() => _cart.clear());
+      setState(() {
+        _cart.clear();
+        _activeOpenBill = null;
+      });
       _fetchCatalog();
     }
+  }
+
+  Future<void> _openBillsSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _OpenBillsSheet(
+        openBills: _openBills,
+        onAddOrder: (bill) {
+          Navigator.pop(context);
+          setState(() => _activeOpenBill = bill);
+        },
+        onPaid: () {
+          _fetchCatalog();
+        },
+      ),
+    );
   }
 
   @override
@@ -129,11 +160,50 @@ class _PosScreenState extends State<PosScreen> {
           ],
         ),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+              onPressed: _openBillsSheet,
+              icon: const Icon(Icons.receipt_long_rounded, size: 17),
+              label: Text('Open Bill (${_openBills.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
+          ),
           IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _fetchCatalog, tooltip: 'Muat ulang'),
         ],
       ),
       body: Column(
         children: [
+          if (_activeOpenBill != null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.amber.shade300),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.add_shopping_cart_rounded, size: 18, color: Colors.amber.shade900),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Tambah ke Open Bill: ${_activeOpenBill!['invoice_number']} (${AppConfig.formatRp(_activeOpenBill!['grand_total'])})',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.amber.shade900),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _activeOpenBill = null),
+                    child: const Text('Batal'),
+                  ),
+                ],
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
             child: TextField(
@@ -336,7 +406,7 @@ class _PosScreenState extends State<PosScreen> {
                       child: FilledButton.icon(
                         onPressed: _openCheckoutSheet,
                         icon: const Icon(Icons.arrow_forward_rounded),
-                        label: const Text('Lanjut Pesanan'),
+                        label: Text(_activeOpenBill != null ? 'Tambah ke Bill' : 'Lanjut Pesanan'),
                       ),
                     ),
                   ],
@@ -350,16 +420,72 @@ class _PosScreenState extends State<PosScreen> {
 class _CheckoutSheet extends StatefulWidget {
   final Map<int, _CartLine> cart;
   final String idempotencyKey;
+  final Map<String, dynamic>? activeOpenBill;
   final VoidCallback onCartChanged;
 
   const _CheckoutSheet({
     required this.cart,
     required this.idempotencyKey,
+    this.activeOpenBill,
     required this.onCartChanged,
   });
 
   @override
   State<_CheckoutSheet> createState() => _CheckoutSheetState();
+}
+
+Future<void> _showReceiptDialog({
+  required BuildContext context,
+  required AuthProvider auth,
+  required PrinterService printer,
+  required String title,
+  required String invoiceNumber,
+  required double total,
+  required String paymentMethod,
+  required List<({String name, int qty, double price})> items,
+  String? customerName,
+}) async {
+  await showDialog<void>(
+    context: context,
+    builder: (dCtx) => AlertDialog(
+      title: Text(title),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('No. Nota: $invoiceNumber', style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text('Total: ${AppConfig.formatRp(total)}'),
+          if (customerName != null && customerName.isNotEmpty) Text('Pelanggan: $customerName'),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Tutup')),
+        FilledButton.icon(
+          onPressed: () async {
+            final ok = await printer.printReceipt(
+              tenantName: auth.tenant?['name']?.toString() ?? 'NuwoPos',
+              outletName: auth.activeOutlet?['name']?.toString() ?? 'Cabang',
+              invoiceNumber: invoiceNumber,
+              cashierName: auth.user?['name']?.toString() ?? 'Kasir',
+              paymentMethod: paymentMethod,
+              total: total,
+              items: items,
+              customerName: customerName,
+              footer: auth.activeOutlet?['receipt_footer']?.toString(),
+            );
+            if (dCtx.mounted) {
+              ScaffoldMessenger.of(dCtx).showSnackBar(
+                SnackBar(content: Text(ok ? 'Struk sedang dicetak...' : (printer.lastError ?? 'Printer belum terhubung.'))),
+              );
+            }
+          },
+          icon: const Icon(Icons.print_rounded),
+          label: const Text('Cetak Struk'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _CheckoutSheetState extends State<_CheckoutSheet> {
@@ -388,16 +514,26 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     try {
       final auth = context.read<AuthProvider>();
       final printer = context.read<PrinterService>();
-      final res = await auth.api.dio.post('/pos/transactions', data: {
-        'idempotency_key': widget.idempotencyKey,
-        'order_type': _orderType,
-        'customer_name': _customerNameCtrl.text.trim(),
-        'notes': _notesCtrl.text.trim(),
-        'pay_now': payNow,
-        'payment_method': _paymentMethod,
-        'tendered_amount': _subtotal,
-        'items': widget.cart.values.map((l) => {'product_id': l.productId, 'qty': l.qty}).toList(),
-      });
+      final isAddingToOpenBill = widget.activeOpenBill != null;
+
+      final res = isAddingToOpenBill
+          ? await auth.api.dio.post(
+              '/pos/transactions/${AppConfig.asInt(widget.activeOpenBill!['id'])}/items',
+              data: {
+                'items': widget.cart.values.map((l) => {'product_id': l.productId, 'qty': l.qty}).toList(),
+              },
+            )
+          : await auth.api.dio.post('/pos/transactions', data: {
+              'idempotency_key': widget.idempotencyKey,
+              'order_type': _orderType,
+              'customer_name': _customerNameCtrl.text.trim(),
+              'notes': _notesCtrl.text.trim(),
+              'pay_now': payNow,
+              'payment_method': _paymentMethod,
+              'tendered_amount': _subtotal,
+              'items': widget.cart.values.map((l) => {'product_id': l.productId, 'qty': l.qty}).toList(),
+            });
+
       final tx = Map<String, dynamic>.from(res.data['data'] as Map);
       final receiptItems = widget.cart.values
           .map((l) => (name: l.name, qty: l.qty, price: l.price))
@@ -405,48 +541,27 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
 
       if (mounted) {
         Navigator.of(context).pop(true);
-        await showDialog<void>(
-          context: context,
-          builder: (dCtx) => AlertDialog(
-            title: Text(payNow ? 'Transaksi Berhasil' : 'Open Bill Tersimpan'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('No. Nota: ${tx['invoice_number'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
-                Text('Total: ${AppConfig.formatRp(tx['grand_total'] ?? _subtotal)}'),
-                if (_customerNameCtrl.text.trim().isNotEmpty)
-                  Text('Pelanggan: ${_customerNameCtrl.text.trim()}'),
-              ],
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Tutup')),
-              FilledButton.icon(
-                onPressed: () async {
-                  final ok = await printer.printReceipt(
-                    tenantName: auth.tenant?['name']?.toString() ?? 'NuwoPos',
-                    outletName: auth.activeOutlet?['name']?.toString() ?? 'Cabang',
-                    invoiceNumber: tx['invoice_number']?.toString() ?? '-',
-                    cashierName: auth.user?['name']?.toString() ?? 'Kasir',
-                    paymentMethod: payNow ? _paymentMethod : 'OPEN BILL',
-                    total: double.tryParse((tx['grand_total'] ?? _subtotal).toString()) ?? _subtotal,
-                    items: receiptItems,
-                    customerName: _customerNameCtrl.text.trim(),
-                    footer: auth.activeOutlet?['receipt_footer']?.toString(),
-                  );
-                  if (dCtx.mounted) {
-                    ScaffoldMessenger.of(dCtx).showSnackBar(
-                      SnackBar(content: Text(ok ? 'Struk sedang dicetak...' : (printer.lastError ?? 'Printer belum terhubung.'))),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.print_rounded),
-                label: const Text('Cetak Struk'),
+        if (isAddingToOpenBill) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Pesanan ditambahkan ke ${tx['invoice_number']} (Total: ${AppConfig.formatRp(tx['grand_total'])})',
               ),
-            ],
-          ),
-        );
+            ),
+          );
+        } else {
+          await _showReceiptDialog(
+            context: context,
+            auth: auth,
+            printer: printer,
+            title: payNow ? 'Transaksi Berhasil' : 'Open Bill Tersimpan',
+            invoiceNumber: tx['invoice_number']?.toString() ?? '-',
+            total: double.tryParse((tx['grand_total'] ?? _subtotal).toString()) ?? _subtotal,
+            paymentMethod: payNow ? _paymentMethod : 'OPEN BILL',
+            items: receiptItems,
+            customerName: _customerNameCtrl.text.trim(),
+          );
+        }
       }
     } catch (e) {
       if (mounted) setState(() => _error = ApiClient.extractError(e));
@@ -523,10 +638,17 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
             const SizedBox(height: 12),
             SizedBox(
               height: 48,
-              child: FilledButton(
-                onPressed: () => setState(() => _step = 2),
-                child: const Text('Lanjut: Data Pelanggan'),
-              ),
+              child: widget.activeOpenBill != null
+                  ? FilledButton(
+                      onPressed: _submitting ? null : () => _submitOrder(payNow: false),
+                      child: _submitting
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : Text('Simpan ke ${widget.activeOpenBill!['invoice_number']}'),
+                    )
+                  : FilledButton(
+                      onPressed: () => setState(() => _step = 2),
+                      child: const Text('Lanjut: Data Pelanggan'),
+                    ),
             ),
           ] else if (_step == 2) ...[
             SegmentedButton<String>(
@@ -636,6 +758,198 @@ class _ProductFallbackThumb extends StatelessWidget {
       color: color.withValues(alpha: 0.08),
       child: Center(
         child: Icon(Icons.fastfood_rounded, size: 32, color: color.withValues(alpha: 0.5)),
+      ),
+    );
+  }
+}
+
+class _OpenBillsSheet extends StatefulWidget {
+  final List<Map<String, dynamic>> openBills;
+  final void Function(Map<String, dynamic> bill) onAddOrder;
+  final VoidCallback onPaid;
+
+  const _OpenBillsSheet({
+    required this.openBills,
+    required this.onAddOrder,
+    required this.onPaid,
+  });
+
+  @override
+  State<_OpenBillsSheet> createState() => _OpenBillsSheetState();
+}
+
+class _OpenBillsSheetState extends State<_OpenBillsSheet> {
+  bool _busy = false;
+
+  Future<void> _payBill(Map<String, dynamic> bill) async {
+    String method = 'cash';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => StatefulBuilder(
+        builder: (_, setDlgState) => AlertDialog(
+          title: Text('Bayar ${bill['invoice_number']}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Total Tagihan: ${AppConfig.formatRp(bill['grand_total'])}', style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: method,
+                decoration: const InputDecoration(labelText: 'Metode Bayar', border: OutlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: 'cash', child: Text('Tunai')),
+                  DropdownMenuItem(value: 'qris', child: Text('QRIS')),
+                  DropdownMenuItem(value: 'edc_debit', child: Text('Kartu Debit (EDC)')),
+                  DropdownMenuItem(value: 'transfer', child: Text('Transfer Bank')),
+                ],
+                onChanged: (v) => setDlgState(() => method = v ?? 'cash'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('Batal')),
+            FilledButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('Bayar Lunas')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busy = true);
+    try {
+      final auth = context.read<AuthProvider>();
+      final printer = context.read<PrinterService>();
+      final billId = AppConfig.asInt(bill['id']);
+      final total = double.tryParse(bill['grand_total'].toString()) ?? 0;
+
+      await auth.api.dio.post('/pos/transactions/$billId/pay', data: {
+        'payment_method': method,
+        'tendered_amount': total,
+      });
+
+      final rawItems = (bill['items'] as List? ?? []);
+      final receiptItems = rawItems.map((it) {
+        final m = it as Map;
+        return (
+          name: (m['product_name'] ?? '-').toString(),
+          qty: (double.tryParse(m['qty'].toString()) ?? 1).toInt(),
+          price: double.tryParse(m['unit_price'].toString()) ?? 0,
+        );
+      }).toList();
+
+      if (mounted) {
+        Navigator.pop(context);
+        widget.onPaid();
+        await _showReceiptDialog(
+          context: context,
+          auth: auth,
+          printer: printer,
+          title: 'Open Bill Lunas',
+          invoiceNumber: bill['invoice_number']?.toString() ?? '-',
+          total: total,
+          paymentMethod: method,
+          items: receiptItems,
+          customerName: bill['customer_name']?.toString(),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Daftar Open Bill (${widget.openBills.length})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (widget.openBills.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                'Belum ada Open Bill yang ditahan saat ini.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF64748B)),
+              ),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 420),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: widget.openBills.length,
+                itemBuilder: (_, i) {
+                  final b = widget.openBills[i];
+                  final items = (b['items'] as List? ?? []);
+                  final customer = b['customer_name']?.toString() ?? b['notes']?.toString() ?? 'Tanpa nama pelanggan';
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(b['invoice_number']?.toString() ?? '-', style: const TextStyle(fontWeight: FontWeight.bold)),
+                              Text(AppConfig.formatRp(b['grand_total']), style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text('$customer • ${b['order_type'] ?? 'dine_in'}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                          if (items.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              items.map((it) => '${(double.tryParse((it as Map)['qty'].toString()) ?? 1).toInt()}x ${it['product_name']}').join(', '),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _busy ? null : () => widget.onAddOrder(b),
+                                  icon: const Icon(Icons.add_rounded, size: 17),
+                                  label: const Text('Tambah Order'),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: _busy ? null : () => _payBill(b),
+                                  icon: const Icon(Icons.payments_outlined, size: 17),
+                                  label: const Text('Bayar Lunas'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
       ),
     );
   }
