@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/api_client.dart';
 import 'core/auth_provider.dart';
+import 'core/printer_service.dart';
 import 'features/auth/login_screen.dart';
 import 'features/shell/main_shell.dart';
 
 void main() {
   final apiClient = ApiClient();
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AuthProvider(apiClient),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider(apiClient)),
+        ChangeNotifierProvider(create: (_) => PrinterService()),
+      ],
       child: const NuwoPosApp(),
     ),
   );

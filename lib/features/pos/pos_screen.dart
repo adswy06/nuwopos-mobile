@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
+import '../../core/printer_service.dart';
 
 class _CartLine {
   final int productId;
@@ -374,8 +375,9 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
       _error = null;
     });
     try {
-      final api = context.read<AuthProvider>().api;
-      await api.dio.post('/pos/transactions', data: {
+      final auth = context.read<AuthProvider>();
+      final printer = context.read<PrinterService>();
+      final res = await auth.api.dio.post('/pos/transactions', data: {
         'idempotency_key': widget.idempotencyKey,
         'order_type': _orderType,
         'customer_name': _customerNameCtrl.text.trim(),
@@ -385,10 +387,54 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
         'tendered_amount': _subtotal,
         'items': widget.cart.values.map((l) => {'product_id': l.productId, 'qty': l.qty}).toList(),
       });
+      final tx = Map<String, dynamic>.from(res.data['data'] as Map);
+      final receiptItems = widget.cart.values
+          .map((l) => (name: l.name, qty: l.qty, price: l.price))
+          .toList();
+
       if (mounted) {
         Navigator.of(context).pop(true);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(payNow ? 'Transaksi berhasil dibayar!' : 'Open Bill berhasil disimpan!')),
+        await showDialog<void>(
+          context: context,
+          builder: (dCtx) => AlertDialog(
+            title: Text(payNow ? 'Transaksi Berhasil' : 'Open Bill Tersimpan'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('No. Nota: ${tx['invoice_number'] ?? '-'}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text('Total: ${AppConfig.formatRp(tx['grand_total'] ?? _subtotal)}'),
+                if (_customerNameCtrl.text.trim().isNotEmpty)
+                  Text('Pelanggan: ${_customerNameCtrl.text.trim()}'),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Tutup')),
+              FilledButton.icon(
+                onPressed: () async {
+                  final ok = await printer.printReceipt(
+                    tenantName: auth.tenant?['name']?.toString() ?? 'NuwoPos',
+                    outletName: auth.activeOutlet?['name']?.toString() ?? 'Cabang',
+                    invoiceNumber: tx['invoice_number']?.toString() ?? '-',
+                    cashierName: auth.user?['name']?.toString() ?? 'Kasir',
+                    paymentMethod: payNow ? _paymentMethod : 'OPEN BILL',
+                    total: double.tryParse((tx['grand_total'] ?? _subtotal).toString()) ?? _subtotal,
+                    items: receiptItems,
+                    customerName: _customerNameCtrl.text.trim(),
+                    footer: auth.activeOutlet?['receipt_footer']?.toString(),
+                  );
+                  if (dCtx.mounted) {
+                    ScaffoldMessenger.of(dCtx).showSnackBar(
+                      SnackBar(content: Text(ok ? 'Struk sedang dicetak...' : (printer.lastError ?? 'Printer belum terhubung.'))),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.print_rounded),
+                label: const Text('Cetak Struk'),
+              ),
+            ],
+          ),
         );
       }
     } catch (e) {

@@ -10,10 +10,12 @@ dependencies:
   flutter:
     sdk: flutter
   dio: ^5.7.0
+  esc_pos_utils_plus: ^2.0.4
   flutter_secure_storage: ^9.2.2
   geolocator: ^13.0.2
   image_picker: ^1.1.2
   intl: ^0.19.0
+  print_bluetooth_thermal: ^1.1.4
   provider: ^6.1.2
 
 dev_dependencies:

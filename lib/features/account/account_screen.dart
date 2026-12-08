@@ -2,19 +2,92 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
+import '../../core/printer_service.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
 
+  Future<void> _openPrinterPicker(BuildContext context) async {
+    final printer = context.read<PrinterService>();
+    await printer.loadPairedDevices();
+    if (!context.mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (_) => Consumer<PrinterService>(
+        builder: (ctx, p, __) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Pilih Printer Bluetooth', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: p.busy ? null : p.loadPairedDevices),
+                ],
+              ),
+              if (p.lastError != null) ...[
+                Text(p.lastError!, style: TextStyle(color: Theme.of(ctx).colorScheme.error, fontSize: 13)),
+                const SizedBox(height: 8),
+              ],
+              if (p.busy)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (p.pairedDevices.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    'Belum ada printer yang ter-pairing.\nSilakan pasangkan (pair) printer di pengaturan Bluetooth HP terlebih dahulu.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: p.pairedDevices.length,
+                    itemBuilder: (_, i) {
+                      final dev = p.pairedDevices[i];
+                      final isSelected = p.savedMac == dev.macAdress && p.connected;
+                      return ListTile(
+                        leading: Icon(Icons.print_rounded, color: isSelected ? Colors.green : null),
+                        title: Text(dev.name),
+                        subtitle: Text(dev.macAdress),
+                        trailing: isSelected
+                            ? const Chip(label: Text('Terhubung'))
+                            : const Text('Hubungkan', style: TextStyle(fontWeight: FontWeight.w600)),
+                        onTap: () async {
+                          final ok = await p.connectDevice(dev);
+                          if (ok && ctx.mounted) Navigator.pop(ctx);
+                        },
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final printer = context.watch<PrinterService>();
     final outlets = auth.outlets;
     final primary = Theme.of(context).colorScheme.primary;
     final name = (auth.user?['name'] ?? 'U').toString();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Akun & Cabang', style: TextStyle(fontWeight: FontWeight.bold))),
+      appBar: AppBar(title: const Text('Akun & Perangkat', style: TextStyle(fontWeight: FontWeight.bold))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -62,6 +135,95 @@ class AccountScreen extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text('Printer Struk (Bluetooth)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: printer.connected ? Colors.green.shade50 : Colors.grey.shade100,
+                        child: Icon(Icons.print_rounded, color: printer.connected ? Colors.green.shade700 : Colors.grey.shade600),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              printer.savedName ?? 'Belum ada printer dipilih',
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            Text(
+                              printer.connected
+                                  ? 'Terhubung (${printer.paperSize})'
+                                  : (printer.savedMac ?? 'Tekan tombol di bawah untuk memilih printer'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: printer.connected ? Colors.green.shade700 : const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: '58mm', label: Text('Struk EDC (58mm)')),
+                      ButtonSegment(value: '80mm', label: Text('Thermal (80mm)')),
+                    ],
+                    selected: {printer.paperSize},
+                    onSelectionChanged: (v) => printer.setPaperSize(v.first),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 44,
+                          child: FilledButton.tonalIcon(
+                            onPressed: () => _openPrinterPicker(context),
+                            icon: const Icon(Icons.bluetooth_searching_rounded, size: 18),
+                            label: const Text('Pilih Printer'),
+                          ),
+                        ),
+                      ),
+                      if (printer.savedMac != null) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: SizedBox(
+                            height: 44,
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final ok = await printer.printTest(
+                                  tenantName: auth.tenant?['name']?.toString() ?? 'NuwoPos',
+                                  outletName: auth.activeOutlet?['name']?.toString() ?? 'Cabang',
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(ok ? 'Tes struk berhasil dicetak!' : (printer.lastError ?? 'Gagal mencetak.'))),
+                                  );
+                                }
+                              },
+                              icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                              label: const Text('Tes Cetak'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 20),
