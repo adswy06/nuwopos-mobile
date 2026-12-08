@@ -17,6 +17,24 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscure = true;
   bool _loading = false;
   String? _error;
+  String? _selectedDemo;
+
+  static const _demoAccounts = [
+    (label: 'Owner', email: 'owner@demo.id', password: 'password123'),
+    (label: 'Manajer', email: 'manager@demo.id', password: 'password123'),
+    (label: 'Kasir', email: 'kasir@demo.id', password: 'password123'),
+    (label: 'Gudang', email: 'gudang@demo.id', password: 'password123'),
+    (label: 'Akuntan', email: 'akuntan@demo.id', password: 'password123'),
+  ];
+
+  void _fillDemo(({String label, String email, String password}) demo) {
+    setState(() {
+      _selectedDemo = demo.label;
+      _emailCtrl.text = demo.email;
+      _passCtrl.text = demo.password;
+      _error = null;
+    });
+  }
 
   @override
   void dispose() {
@@ -183,7 +201,46 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             validator: (v) => (v == null || v.isEmpty) ? 'Kata sandi wajib diisi' : null,
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 16),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Row(
+                                  children: [
+                                    Icon(Icons.bolt_rounded, size: 16, color: Color(0xFF2563EB)),
+                                    SizedBox(width: 6),
+                                    Text(
+                                      'Wizard Testing (Isi Cepat Akun Demo)',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: _demoAccounts
+                                      .map(
+                                        (d) => ChoiceChip(
+                                          label: Text(d.label, style: const TextStyle(fontSize: 12)),
+                                          selected: _selectedDemo == d.label,
+                                          visualDensity: VisualDensity.compact,
+                                          onSelected: (_) => _fillDemo(d),
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 18),
                           SizedBox(
                             height: 52,
                             child: FilledButton(
