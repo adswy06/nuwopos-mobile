@@ -4,6 +4,7 @@ import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
 import '../../core/printer_service.dart';
+import '../../core/skeleton.dart';
 
 class _CartLine {
   final int productId;
@@ -174,7 +175,7 @@ class _PosScreenState extends State<PosScreen> {
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const PosCatalogSkeleton()
                 : _error != null
                     ? Center(
                         child: Column(
@@ -192,7 +193,7 @@ class _PosScreenState extends State<PosScreen> {
                           crossAxisCount: 2,
                           mainAxisSpacing: 10,
                           crossAxisSpacing: 10,
-                          childAspectRatio: 1.05,
+                          childAspectRatio: 0.80,
                         ),
                         itemCount: _filteredProducts.length,
                         itemBuilder: (_, idx) {
@@ -201,6 +202,7 @@ class _PosScreenState extends State<PosScreen> {
                           final qtyInCart = _cart[id]?.qty ?? 0;
                           final price = double.tryParse(p['sell_price'].toString()) ?? 0;
                           final stock = double.tryParse(p['stock_qty'].toString()) ?? 0;
+                          final imgUrl = AppConfig.resolveImageUrl(p['image_url']?.toString());
                           final stockColor = stock <= 0
                               ? Colors.red
                               : stock <= 5
@@ -218,30 +220,28 @@ class _PosScreenState extends State<PosScreen> {
                             ),
                             child: InkWell(
                               onTap: () => _addProduct(p),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: color.primary.withValues(alpha: 0.08),
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                          child: Text(
-                                            p['sku']?.toString() ?? 'MENU',
-                                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color.primary),
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        if (qtyInCart > 0)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Stack(
+                                    children: [
+                                      SizedBox(
+                                        height: 92,
+                                        width: double.infinity,
+                                        child: imgUrl != null
+                                            ? Image.network(
+                                                imgUrl,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) => _ProductFallbackThumb(color: color.primary),
+                                              )
+                                            : _ProductFallbackThumb(color: color.primary),
+                                      ),
+                                      if (qtyInCart > 0)
+                                        Positioned(
+                                          right: 8,
+                                          top: 8,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                             decoration: BoxDecoration(
                                               color: color.primary,
                                               borderRadius: BorderRadius.circular(12),
@@ -255,39 +255,50 @@ class _PosScreenState extends State<PosScreen> {
                                               ),
                                             ),
                                           ),
-                                      ],
-                                    ),
-                                    Text(
-                                      p['name'].toString(),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: Color(0xFF0F172A)),
-                                    ),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          AppConfig.formatRp(price),
-                                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: color.primary),
                                         ),
-                                        Row(
-                                          children: [
-                                            Container(
-                                              width: 6,
-                                              height: 6,
-                                              decoration: BoxDecoration(color: stockColor, shape: BoxShape.circle),
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              '${stock.toInt()}',
-                                              style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
+                                    ],
+                                  ),
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            p['name'].toString(),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Color(0xFF0F172A)),
+                                          ),
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Text(
+                                                AppConfig.formatRp(price),
+                                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: color.primary),
+                                              ),
+                                              Row(
+                                                children: [
+                                                  Container(
+                                                    width: 6,
+                                                    height: 6,
+                                                    decoration: BoxDecoration(color: stockColor, shape: BoxShape.circle),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Text(
+                                                    '${stock.toInt()}',
+                                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           );
@@ -610,6 +621,21 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _ProductFallbackThumb extends StatelessWidget {
+  final Color color;
+  const _ProductFallbackThumb({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: color.withValues(alpha: 0.08),
+      child: Center(
+        child: Icon(Icons.fastfood_rounded, size: 32, color: color.withValues(alpha: 0.5)),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
+import '../../core/skeleton.dart';
 
 class InventoryHppScreen extends StatefulWidget {
   const InventoryHppScreen({super.key});
@@ -111,7 +112,7 @@ class _InventoryHppScreenState extends State<InventoryHppScreen> {
           ),
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const ListSkeleton(count: 6)
             : _error != null
                 ? Center(child: Text(_error!))
                 : TabBarView(

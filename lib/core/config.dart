@@ -6,6 +6,14 @@ class AppConfig {
     defaultValue: 'https://nuwopos-stg.217.217.46.219.sslip.io/api/mobile/v1',
   );
 
+  static const String originUrl = 'https://nuwopos-stg.217.217.46.219.sslip.io';
+
+  static String? resolveImageUrl(String? path) {
+    if (path == null || path.trim().isEmpty) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    return '$originUrl${path.startsWith('/') ? '' : '/'}$path';
+  }
+
   static final NumberFormat _idrFormat = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',

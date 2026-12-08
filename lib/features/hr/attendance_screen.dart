@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
+import '../../core/skeleton.dart';
 
 class AttendanceScreen extends StatefulWidget {
   const AttendanceScreen({super.key});
@@ -146,7 +147,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const ListSkeleton(count: 4)
             : TabBarView(
                 children: [
                   ListView(

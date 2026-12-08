@@ -4,6 +4,7 @@ import 'core/api_client.dart';
 import 'core/auth_provider.dart';
 import 'core/printer_service.dart';
 import 'features/auth/login_screen.dart';
+import 'features/auth/splash_screen.dart';
 import 'features/shell/main_shell.dart';
 
 void main() {
@@ -69,11 +70,35 @@ class NuwoPosApp extends StatelessWidget {
           ),
         ),
       ),
-      home: auth.initializing
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-          : auth.isAuthenticated
-              ? const MainShell()
-              : const LoginScreen(),
+      home: _SplashGate(auth: auth),
     );
+  }
+}
+
+class _SplashGate extends StatefulWidget {
+  final AuthProvider auth;
+  const _SplashGate({required this.auth});
+
+  @override
+  State<_SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<_SplashGate> {
+  bool _minTimeDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _minTimeDone = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.auth.initializing || !_minTimeDone) {
+      return const SplashScreen();
+    }
+    return widget.auth.isAuthenticated ? const MainShell() : const LoginScreen();
   }
 }
