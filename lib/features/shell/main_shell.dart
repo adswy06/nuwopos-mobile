@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../core/auth_provider.dart';
+import '../account/account_screen.dart';
+import '../dashboard/owner_dashboard_screen.dart';
+import '../hr/attendance_screen.dart';
+import '../inventory/inventory_hpp_screen.dart';
+import '../pos/pos_screen.dart';
+
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+
+    final tabs = <({String label, IconData icon, Widget page})>[];
+
+    if (auth.hasPermission('pos.checkout')) {
+      tabs.add((label: 'Kasir', icon: Icons.point_of_sale_rounded, page: const PosScreen()));
+    }
+    if (auth.hasPermission('report.view')) {
+      tabs.add((label: 'Owner', icon: Icons.analytics_outlined, page: const OwnerDashboardScreen()));
+    }
+    if (auth.hasPermission('stock.view') || auth.hasPermission('hpp.view')) {
+      tabs.add((label: 'Stok & HPP', icon: Icons.inventory_2_outlined, page: const InventoryHppScreen()));
+    }
+    tabs.add((label: 'Absensi', icon: Icons.fingerprint_rounded, page: const AttendanceScreen()));
+    tabs.add((label: 'Akun', icon: Icons.person_outline_rounded, page: const AccountScreen()));
+
+    final safeIndex = _index >= tabs.length ? 0 : _index;
+
+    return Scaffold(
+      body: IndexedStack(
+        index: safeIndex,
+        children: tabs.map((t) => t.page).toList(),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: safeIndex,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: tabs
+            .map(
+              (t) => NavigationDestination(
+                icon: Icon(t.icon),
+                label: t.label,
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+}
+
