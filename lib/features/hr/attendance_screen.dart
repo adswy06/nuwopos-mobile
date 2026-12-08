@@ -70,13 +70,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Future<void> _clockIn() async {
+    final api = context.read<AuthProvider>().api;
     setState(() {
       _submitting = true;
       _error = null;
     });
     try {
       final pos = await _getLocation();
-      await context.read<AuthProvider>().api.dio.post('/hr/my-attendance/clock-in', data: {
+      await api.dio.post('/hr/my-attendance/clock-in', data: {
         if (pos != null) 'latitude': pos.latitude,
         if (pos != null) 'longitude': pos.longitude,
       });

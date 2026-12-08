@@ -8,9 +8,9 @@ class _CartLine {
   final int productId;
   final String name;
   final double price;
-  int qty;
+  int qty = 1;
 
-  _CartLine({required this.productId, required this.name, required this.price, this.qty = 1});
+  _CartLine({required this.productId, required this.name, required this.price});
 }
 
 class PosScreen extends StatefulWidget {
