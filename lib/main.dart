@@ -2,12 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/api_client.dart';
 import 'core/auth_provider.dart';
+import 'core/config.dart';
 import 'core/printer_service.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/splash_screen.dart';
 import 'features/shell/main_shell.dart';
 
-void main() {
+Future<void> bootstrapApp([String? explicitFlavor]) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const envFlavor = String.fromEnvironment('FLAVOR', defaultValue: 'stg');
+  await AppConfig.load(explicitFlavor ?? envFlavor);
+
   final apiClient = ApiClient();
   runApp(
     MultiProvider(
@@ -20,6 +25,8 @@ void main() {
   );
 }
 
+Future<void> main() => bootstrapApp();
+
 class NuwoPosApp extends StatelessWidget {
   const NuwoPosApp({super.key});
 
@@ -30,7 +37,7 @@ class NuwoPosApp extends StatelessWidget {
     final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.light);
 
     return MaterialApp(
-      title: 'NuwoPos Mobile',
+      title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,

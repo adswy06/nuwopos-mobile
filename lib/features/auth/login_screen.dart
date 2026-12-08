@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
+import '../../core/config.dart';
 import '../../core/nuwo_logo.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -269,9 +270,9 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'NuwoPos Cloud • Terhubung ke Server Staging',
-              style: TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+            Text(
+              'NuwoPos Cloud • Env: ${AppConfig.flavor.toUpperCase()}',
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
             ),
             const SizedBox(height: 24),
           ],

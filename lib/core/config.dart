@@ -1,12 +1,21 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:intl/intl.dart';
 
 class AppConfig {
-  static const String baseUrl = String.fromEnvironment(
-    'MOBILE_API_URL',
-    defaultValue: 'https://nuwopos-stg.217.217.46.219.sslip.io/api/mobile/v1',
-  );
+  static String flavor = 'stg';
 
-  static const String originUrl = 'https://nuwopos-stg.217.217.46.219.sslip.io';
+  static Future<void> load(String envFlavor) async {
+    flavor = envFlavor;
+    await dotenv.load(fileName: '.env.$envFlavor');
+  }
+
+  static String get appName => dotenv.env['APP_NAME'] ?? 'NuwoPos';
+
+  static String get baseUrl =>
+      dotenv.env['MOBILE_API_URL'] ?? 'https://nuwopos-stg.217.217.46.219.sslip.io/api/mobile/v1';
+
+  static String get originUrl =>
+      dotenv.env['API_ORIGIN'] ?? 'https://nuwopos-stg.217.217.46.219.sslip.io';
 
   static String? resolveImageUrl(String? path) {
     if (path == null || path.trim().isEmpty) return null;
@@ -27,9 +36,11 @@ class AppConfig {
 
   static int asInt(dynamic value, [int fallback = 0]) {
     if (value is int) return value;
-    if (value is num) return value.toInt();
+    if (value is num) return vToInt(value);
     return int.tryParse(value?.toString() ?? '') ?? fallback;
   }
+
+  static int vToInt(num value) => value.toInt();
 
   static int? tryInt(dynamic value) {
     if (value == null) return null;
@@ -38,4 +49,3 @@ class AppConfig {
     return int.tryParse(value.toString());
   }
 }
-
