@@ -67,7 +67,7 @@ class _PosScreenState extends State<PosScreen> {
   }
 
   void _addProduct(Map<String, dynamic> p) {
-    final id = p['id'] as int;
+    final id = AppConfig.asInt(p['id']);
     final price = double.tryParse(p['sell_price'].toString()) ?? 0;
     setState(() {
       if (_cart.containsKey(id)) {
@@ -83,7 +83,7 @@ class _PosScreenState extends State<PosScreen> {
 
   List<Map<String, dynamic>> get _filteredProducts {
     return _products.where((p) {
-      final matchCat = _selectedCategoryId == null || p['category_id'] == _selectedCategoryId;
+      final matchCat = _selectedCategoryId == null || AppConfig.tryInt(p['category_id']) == _selectedCategoryId;
       final q = _search.trim().toLowerCase();
       final matchSearch = q.isEmpty ||
           p['name'].toString().toLowerCase().contains(q) ||
@@ -163,8 +163,8 @@ class _PosScreenState extends State<PosScreen> {
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
                       label: Text(c['name'].toString()),
-                      selected: _selectedCategoryId == c['id'],
-                      onSelected: (_) => setState(() => _selectedCategoryId = c['id'] as int),
+                      selected: _selectedCategoryId == AppConfig.asInt(c['id']),
+                      onSelected: (_) => setState(() => _selectedCategoryId = AppConfig.asInt(c['id'])),
                     ),
                   ),
                 ),
@@ -196,7 +196,7 @@ class _PosScreenState extends State<PosScreen> {
                         itemCount: _filteredProducts.length,
                         itemBuilder: (_, idx) {
                           final p = _filteredProducts[idx];
-                          final id = p['id'] as int;
+                          final id = AppConfig.asInt(p['id']);
                           final qtyInCart = _cart[id]?.qty ?? 0;
                           final price = double.tryParse(p['sell_price'].toString()) ?? 0;
                           final stock = double.tryParse(p['stock_qty'].toString()) ?? 0;

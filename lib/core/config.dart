@@ -12,6 +12,22 @@ class AppConfig {
     decimalDigits: 0,
   );
 
-  static String formatRp(num value) => _idrFormat.format(value);
+  static String formatRp(dynamic value) {
+    final parsed = value is num ? value : (double.tryParse(value?.toString() ?? '') ?? 0);
+    return _idrFormat.format(parsed);
+  }
+
+  static int asInt(dynamic value, [int fallback = 0]) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? fallback;
+  }
+
+  static int? tryInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString());
+  }
 }
 

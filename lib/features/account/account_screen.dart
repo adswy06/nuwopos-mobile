@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth_provider.dart';
+import '../../core/config.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -32,7 +33,7 @@ class AccountScreen extends StatelessWidget {
           Card(
             child: Column(
               children: outlets.map((outlet) {
-                final id = outlet['id'] as int;
+                final id = AppConfig.asInt(outlet['id']);
                 final selected = id == auth.activeOutletId;
                 return RadioListTile<int>(
                   value: id,

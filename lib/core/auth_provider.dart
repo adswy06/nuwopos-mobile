@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api_client.dart';
+import 'config.dart';
 
 class AuthProvider extends ChangeNotifier {
   static const _tokenKey = 'nuwopos_mobile_token';
@@ -33,7 +34,7 @@ class AuthProvider extends ChangeNotifier {
   Map<String, dynamic>? get activeOutlet {
     if (outlets.isEmpty) return null;
     return outlets.firstWhere(
-      (o) => o['id'] == activeOutletId,
+      (o) => AppConfig.asInt(o['id']) == activeOutletId,
       orElse: () => outlets.first,
     );
   }
@@ -98,9 +99,9 @@ class AuthProvider extends ChangeNotifier {
     outlets = List<Map<String, dynamic>>.from(
       (data['outlets'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
     );
-    activeOutletId = (preferredOutletId != null && outlets.any((o) => o['id'] == preferredOutletId))
+    activeOutletId = (preferredOutletId != null && outlets.any((o) => AppConfig.asInt(o['id']) == preferredOutletId))
         ? preferredOutletId
-        : (outlets.isNotEmpty ? outlets.first['id'] as int : null);
+        : (outlets.isNotEmpty ? AppConfig.asInt(outlets.first['id']) : null);
     api.setSession(token: token, outletId: activeOutletId);
   }
 

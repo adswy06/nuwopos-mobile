@@ -6,3 +6,4 @@ void main() {
     expect(AppConfig.formatRp(25000), contains('25.000'));
   });
 }
+
