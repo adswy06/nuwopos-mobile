@@ -111,7 +111,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               const Text('Ajukan Tukar Shift', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
-                initialValue: selectedTargetId,
+                value: selectedTargetId,
                 decoration: const InputDecoration(labelText: 'Tukar dengan Rekan Kerja', border: OutlineInputBorder()),
                 items: _colleagues.map((c) {
                   final id = AppConfig.asInt(c['id']);
@@ -489,13 +489,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                     children: [
                                       TextButton(
                                         onPressed: () async {
+                                          final messenger = ScaffoldMessenger.of(context);
+                                          final api = context.read<AuthProvider>().api;
                                           try {
-                                            await context.read<AuthProvider>().api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'rejected'});
+                                            await api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'rejected'});
                                             await _load();
                                           } catch (e) {
-                                            if (mounted) {
-                                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
-                                            }
+                                            messenger.showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
                                           }
                                         },
                                         child: const Text('Tolak', style: TextStyle(color: Colors.red)),
@@ -503,13 +503,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                       const SizedBox(width: 8),
                                       FilledButton(
                                         onPressed: () async {
+                                          final messenger = ScaffoldMessenger.of(context);
+                                          final api = context.read<AuthProvider>().api;
                                           try {
-                                            await context.read<AuthProvider>().api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'approved'});
+                                            await api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'approved'});
                                             await _load();
                                           } catch (e) {
-                                            if (mounted) {
-                                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
-                                            }
+                                            messenger.showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
                                           }
                                         },
                                         child: const Text('Setujui'),
