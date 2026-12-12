@@ -136,7 +136,18 @@ class _TodayTransactionsScreenState extends State<TodayTransactionsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: _loading
-            ? const Padding(padding: EdgeInsets.all(16), child: SkeletonList(count: 5))
+            ? ListView(
+                padding: const EdgeInsets.all(16),
+                children: const [
+                  SkeletonBox(height: 72),
+                  SizedBox(height: 10),
+                  SkeletonBox(height: 72),
+                  SizedBox(height: 10),
+                  SkeletonBox(height: 72),
+                  SizedBox(height: 10),
+                  SkeletonBox(height: 72),
+                ],
+              )
             : _error != null
                 ? ListView(
                     padding: const EdgeInsets.all(16),
