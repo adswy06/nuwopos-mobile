@@ -20,9 +20,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _submitting = false;
   String? _error;
   Map<String, dynamic>? _activeAttendance;
+  Map<String, dynamic>? _todayShift;
+  bool _isSwappedToday = false;
   List<Map<String, dynamic>> _history = [];
   List<Map<String, dynamic>> _payrolls = [];
   List<Map<String, dynamic>> _notifications = [];
+  List<Map<String, dynamic>> _colleagues = [];
+  List<Map<String, dynamic>> _shiftSwaps = [];
+  bool _canApproveSwaps = false;
+  List<Map<String, dynamic>> _pendingApprovals = [];
 
   @override
   void initState() {
@@ -37,15 +43,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     });
     try {
       final api = context.read<AuthProvider>().api;
-      final [attRes, payRes, notifRes] = await Future.wait([
+      final [attRes, payRes, notifRes, swapRes] = await Future.wait([
         api.dio.get('/hr/my-attendance'),
         api.dio.get('/hr/my-payrolls'),
         api.dio.get('/hr/my-notifications'),
+        api.dio.get('/hr/my-shift-swaps'),
       ]);
       final attData = attRes.data['data'] as Map<String, dynamic>;
+      final swapData = swapRes.data['data'] as Map<String, dynamic>;
       if (mounted) {
         setState(() {
           _activeAttendance = attData['active_attendance'] as Map<String, dynamic>?;
+          _todayShift = attData['today_shift'] as Map<String, dynamic>?;
+          _isSwappedToday = attData['is_swapped_today'] == true;
           _history = List<Map<String, dynamic>>.from(
             (attData['history'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
           );
@@ -55,6 +65,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           _notifications = List<Map<String, dynamic>>.from(
             (notifRes.data['data'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
           );
+          _colleagues = List<Map<String, dynamic>>.from(
+            (swapData['colleagues'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
+          );
+          _shiftSwaps = List<Map<String, dynamic>>.from(
+            (swapData['swaps'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
+          );
+          _canApproveSwaps = swapData['can_approve_swaps'] == true;
+          _pendingApprovals = List<Map<String, dynamic>>.from(
+            (swapData['pending_approvals'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
+          );
         });
       }
     } catch (e) {
@@ -62,6 +82,107 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _openShiftSwapDialog() async {
+    if (_colleagues.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Belum ada rekan kerja lain yang bisa diajak tukar shift.')),
+      );
+      return;
+    }
+
+    int selectedTargetId = AppConfig.asInt(_colleagues.first['id']);
+    DateTime swapDate = DateTime.now();
+    final reasonCtrl = TextEditingController();
+    bool submitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text('Ajukan Tukar Shift', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                initialValue: selectedTargetId,
+                decoration: const InputDecoration(labelText: 'Tukar dengan Rekan Kerja', border: OutlineInputBorder()),
+                items: _colleagues.map((c) {
+                  final id = AppConfig.asInt(c['id']);
+                  final shiftInfo = c['shift_name'] != null ? '${c['shift_name']} (${c['start_time']}-${c['end_time']})' : 'Belum ada shift';
+                  return DropdownMenuItem(
+                    value: id,
+                    child: Text('${c['full_name']} • $shiftInfo', overflow: TextOverflow.ellipsis),
+                  );
+                }).toList(),
+                onChanged: (v) {
+                  if (v != null) setModalState(() => selectedTargetId = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: swapDate,
+                    firstDate: DateTime.now().subtract(const Duration(days: 1)),
+                    lastDate: DateTime.now().add(const Duration(days: 60)),
+                  );
+                  if (picked != null) setModalState(() => swapDate = picked);
+                },
+                icon: const Icon(Icons.calendar_today_rounded, size: 18),
+                label: Text('Tanggal Tukar: ${swapDate.toIso8601String().substring(0, 10)}'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: reasonCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Alasan (Opsional)',
+                  hintText: 'Contoh: Ada keperluan keluarga',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: submitting
+                    ? null
+                    : () async {
+                        setModalState(() => submitting = true);
+                        try {
+                          await context.read<AuthProvider>().api.dio.post('/hr/my-shift-swaps', data: {
+                            'target_employee_id': selectedTargetId,
+                            'swap_date': swapDate.toIso8601String().substring(0, 10),
+                            'reason': reasonCtrl.text.trim(),
+                          });
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          await _load();
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Pengajuan tukar shift berhasil dikirim!')),
+                            );
+                          }
+                        } catch (e) {
+                          setModalState(() => submitting = false);
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              SnackBar(content: Text(ApiClient.extractError(e))),
+                            );
+                          }
+                        }
+                      },
+                child: Text(submitting ? 'Mengirim...' : 'Kirim Pengajuan Tukar Shift'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<Position?> _getLocation() async {
@@ -280,25 +401,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                   isClockedIn ? 'Sedang Bekerja' : 'Belum Absen Masuk',
                                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                                 ),
-                                if (_payrolls.isNotEmpty) ...[
-                        Card(
-                          color: Colors.green.shade50,
-                          child: ListTile(
-                            leading: Icon(Icons.payments_rounded, color: Colors.green.shade700),
-                            title: Text(
-                              'Slip Gaji Terbaru (${_payrolls.first['period_month']})',
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            subtitle: Text(
-                              'Total Diterima: ${AppConfig.formatRp(double.tryParse(_payrolls.first['net_salary']?.toString() ?? '0') ?? 0)} • Ketuk untuk detail',
-                            ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => _showPayrollDetail(_payrolls.first),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      Container(
+                                Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
                                     color: Colors.white.withValues(alpha: 0.2),
@@ -315,6 +418,21 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                 ),
                               ],
                             ),
+                            if (_todayShift != null) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  '${_isSwappedToday ? 'Tukar Shift Hari Ini: ' : 'Jadwal Shift: '}'
+                                  '${_todayShift!['name']} (${_todayShift!['start_time']} - ${_todayShift!['end_time']}, toleransi ${_todayShift!['late_tolerance_minutes'] ?? 15} mnt)',
+                                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 14),
                             SizedBox(
                               height: 50,
@@ -335,6 +453,97 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           ],
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _openShiftSwapDialog,
+                        icon: const Icon(Icons.swap_horiz_rounded),
+                        label: const Text('Ajukan Tukar Shift'),
+                      ),
+                      if (_canApproveSwaps && _pendingApprovals.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        const Text('Perlu Persetujuan Tukar Shift', style: TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        ..._pendingApprovals.map((sw) {
+                          final swapId = AppConfig.asInt(sw['id']);
+                          return Card(
+                            color: Colors.amber.shade50,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${sw['requester_name']} ↔ ${sw['target_name']}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Tgl ${sw['swap_date']?.toString().substring(0, 10) ?? '-'} • ${sw['requester_shift_name'] ?? '-'} ↔ ${sw['target_shift_name'] ?? '-'}',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  if ((sw['reason']?.toString() ?? '').isNotEmpty)
+                                    Text('Alasan: ${sw['reason']}', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      TextButton(
+                                        onPressed: () async {
+                                          try {
+                                            await context.read<AuthProvider>().api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'rejected'});
+                                            await _load();
+                                          } catch (e) {
+                                            if (mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
+                                            }
+                                          }
+                                        },
+                                        child: const Text('Tolak', style: TextStyle(color: Colors.red)),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      FilledButton(
+                                        onPressed: () async {
+                                          try {
+                                            await context.read<AuthProvider>().api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'approved'});
+                                            await _load();
+                                          } catch (e) {
+                                            if (mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
+                                            }
+                                          }
+                                        },
+                                        child: const Text('Setujui'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                      if (_shiftSwaps.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        const Text('Riwayat Tukar Shift', style: TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        ..._shiftSwaps.take(3).map((sw) {
+                          final status = sw['status']?.toString() ?? 'pending';
+                          final statusColor = status == 'approved'
+                              ? Colors.green
+                              : (status == 'rejected' ? Colors.red : Colors.orange);
+                          final statusLabel = status == 'approved'
+                              ? 'Disetujui'
+                              : (status == 'rejected' ? 'Ditolak' : 'Menunggu');
+                          return Card(
+                            child: ListTile(
+                              dense: true,
+                              title: Text('${sw['requester_name']} ↔ ${sw['target_name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text('Tgl ${sw['swap_date']?.toString().substring(0, 10) ?? '-'} • ${sw['requester_shift_name'] ?? '-'} ↔ ${sw['target_shift_name'] ?? '-'}'),
+                              trailing: Text(statusLabel, style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 12)),
+                            ),
+                          );
+                        }),
+                      ],
                       const SizedBox(height: 16),
                       const Text('Riwayat Kehadiran', style: TextStyle(fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
