@@ -318,6 +318,19 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
+  String _formatWib(dynamic raw) {
+    if (raw == null) return '-';
+    final parsed = DateTime.tryParse(raw.toString());
+    if (parsed == null) return raw.toString();
+    final wib = parsed.toUtc().add(const Duration(hours: 7));
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    final dd = wib.day.toString().padLeft(2, '0');
+    final mm = months[wib.month - 1];
+    final hh = wib.hour.toString().padLeft(2, '0');
+    final min = wib.minute.toString().padLeft(2, '0');
+    return '$dd $mm ${wib.year}, $hh:$min WIB';
+  }
+
   Widget _slipRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -564,17 +577,23 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       ..._history.map((h) {
                         final isLate = h['status'] == 'late';
                         final isEarlyLeave = h['checkout_status'] == 'early_leave';
+                        final shiftName = h['shift_name']?.toString();
+                        final clockInLabel = _formatWib(h['clock_in_at']);
                         return Card(
                           child: ListTile(
                             leading: Icon(
                               Icons.access_time_rounded,
                               color: isLate ? Colors.orange : Colors.green,
                             ),
-                            title: Text(h['clock_in_at'].toString()),
+                            title: Text(
+                              shiftName != null && shiftName.isNotEmpty ? '$shiftName • $clockInLabel' : clockInLabel,
+                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                            ),
                             subtitle: Text(
                               h['clock_out_at'] != null
-                                  ? 'Pulang: ${h['clock_out_at']}${isEarlyLeave ? ' (Pulang Awal)' : ''}'
+                                  ? 'Pulang: ${_formatWib(h['clock_out_at'])}${isEarlyLeave ? ' (Pulang Awal)' : ''}'
                                   : 'Belum pulang',
+                              style: const TextStyle(fontSize: 12),
                             ),
                             trailing: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
