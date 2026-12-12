@@ -17,14 +17,14 @@ fi
 
 if [ -f android/app/google-services.json ]; then
   if [ -f android/settings.gradle.kts ] && ! grep -q 'com.google.gms.google-services' android/settings.gradle.kts; then
-    sed -i 's/id("com.android.application")/id("com.android.application")\n    id("com.google.gms.google-services") version "4.4.2" apply false/' android/settings.gradle.kts || true
+    sed -i '/com.android.application/ s/$/\n    id("com.google.gms.google-services") version "4.4.2" apply false/' android/settings.gradle.kts || true
   elif [ -f android/settings.gradle ] && ! grep -q 'com.google.gms.google-services' android/settings.gradle; then
-    sed -i 's/id "com.android.application"/id "com.android.application"\n    id "com.google.gms.google-services" version "4.4.2" apply false/' android/settings.gradle || true
+    sed -i '/com.android.application/ s/$/\n    id "com.google.gms.google-services" version "4.4.2" apply false/' android/settings.gradle || true
   fi
   if [ -f android/app/build.gradle.kts ] && ! grep -q 'com.google.gms.google-services' android/app/build.gradle.kts; then
-    sed -i 's/id("com.android.application")/id("com.android.application")\n    id("com.google.gms.google-services")/' android/app/build.gradle.kts || true
+    sed -i '/com.android.application/ s/$/\n    id("com.google.gms.google-services")/' android/app/build.gradle.kts || true
   elif [ -f android/app/build.gradle ] && ! grep -q 'com.google.gms.google-services' android/app/build.gradle; then
-    sed -i 's/id "com.android.application"/id "com.android.application"\n    id "com.google.gms.google-services"/' android/app/build.gradle || true
+    sed -i '/com.android.application/ s/$/\n    id "com.google.gms.google-services"/' android/app/build.gradle || true
   fi
 fi
 
