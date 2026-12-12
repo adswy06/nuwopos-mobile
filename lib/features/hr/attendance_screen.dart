@@ -22,6 +22,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Map<String, dynamic>? _activeAttendance;
   List<Map<String, dynamic>> _history = [];
   List<Map<String, dynamic>> _payrolls = [];
+  List<Map<String, dynamic>> _notifications = [];
 
   @override
   void initState() {
@@ -36,9 +37,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     });
     try {
       final api = context.read<AuthProvider>().api;
-      final [attRes, payRes] = await Future.wait([
+      final [attRes, payRes, notifRes] = await Future.wait([
         api.dio.get('/hr/my-attendance'),
         api.dio.get('/hr/my-payrolls'),
+        api.dio.get('/hr/my-notifications'),
       ]);
       final attData = attRes.data['data'] as Map<String, dynamic>;
       if (mounted) {
@@ -49,6 +51,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           );
           _payrolls = List<Map<String, dynamic>>.from(
             (payRes.data['data'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
+          );
+          _notifications = List<Map<String, dynamic>>.from(
+            (notifRes.data['data'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
           );
         });
       }
@@ -228,30 +233,73 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       ..._history.map(
                         (h) => Card(
                           child: ListTile(
-                            leading: const Icon(Icons.access_time_rounded),
+                            leading: Icon(
+                              Icons.access_time_rounded,
+                              color: h['status'] == 'late' ? Colors.orange : Colors.green,
+                            ),
                             title: Text(h['clock_in_at'].toString()),
                             subtitle: Text(h['clock_out_at'] != null ? 'Pulang: ${h['clock_out_at']}' : 'Belum pulang'),
+                            trailing: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: (h['status'] == 'late' ? Colors.orange : Colors.green).withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                h['status'] == 'late' ? 'Telat' : 'Hadir',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: h['status'] == 'late' ? Colors.orange.shade800 : Colors.green.shade800,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  ListView.builder(
+                  ListView(
                     padding: const EdgeInsets.all(16),
-                    itemCount: _payrolls.length,
-                    itemBuilder: (_, i) {
-                      final p = _payrolls[i];
-                      return Card(
-                        child: ListTile(
-                          title: Text('Periode ${p['period_month']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('Status: ${p['status']}'),
-                          trailing: Text(
-                            AppConfig.formatRp(double.tryParse(p['net_salary'].toString()) ?? 0),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                    children: [
+                      if (_notifications.isNotEmpty) ...[
+                        const Text('Notifikasi Gaji', style: TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
+                        ..._notifications.take(3).map(
+                          (n) => Card(
+                            color: Colors.green.shade50,
+                            child: ListTile(
+                              leading: const Icon(Icons.notifications_active_rounded, color: Colors.green),
+                              title: Text(n['title']?.toString() ?? 'Info Gaji', style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text(n['message']?.toString() ?? ''),
+                            ),
                           ),
                         ),
-                      );
-                    },
+                        const SizedBox(height: 12),
+                      ],
+                      const Text('Riwayat Slip Gaji', style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      ..._payrolls.map((p) {
+                        final isMid = p['cycle'] == 'mid_month';
+                        final bonusPs = double.tryParse(p['bonus_ps']?.toString() ?? '0') ?? 0;
+                        final customBonus = double.tryParse(p['custom_bonus']?.toString() ?? '0') ?? 0;
+                        return Card(
+                          child: ListTile(
+                            title: Text(
+                              '${p['period_month']} • ${isMid ? 'Pertengahan Bulan' : 'Akhir/Awal Bulan'}',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Text(
+                              'Bonus PS: ${AppConfig.formatRp(bonusPs)} | Bonus Bebas: ${AppConfig.formatRp(customBonus)} | Status: ${p['status']}',
+                            ),
+                            trailing: Text(
+                              AppConfig.formatRp(double.tryParse(p['net_salary'].toString()) ?? 0),
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        );
+                      }),
+                    ],
                   ),
                 ],
               ),
