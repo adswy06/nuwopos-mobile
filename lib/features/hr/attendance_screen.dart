@@ -116,6 +116,78 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
   }
 
+  void _showPayrollDetail(Map<String, dynamic> p) {
+    final isMid = p['cycle'] == 'mid_month';
+    final workedDays = int.tryParse(p['worked_days']?.toString() ?? '0') ?? 0;
+    final baseSalary = double.tryParse(p['base_salary']?.toString() ?? '0') ?? 0;
+    final bonusPs = double.tryParse(p['bonus_ps']?.toString() ?? '0') ?? 0;
+    final customBonus = double.tryParse(p['custom_bonus']?.toString() ?? '0') ?? 0;
+    final deductions = double.tryParse(p['deductions']?.toString() ?? '0') ?? 0;
+    final netSalary = double.tryParse(p['net_salary']?.toString() ?? '0') ?? 0;
+
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Slip Gaji ${p['period_month'] ?? '-'}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              isMid ? 'Siklus Pertengahan Bulan (Bonus Bebas)' : 'Siklus Akhir/Awal Bulan (Pokok + Bonus PS)',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+            ),
+            const Divider(height: 24),
+            _slipRow('Hari Kerja', '$workedDays hari'),
+            _slipRow('Gaji Pokok', AppConfig.formatRp(baseSalary)),
+            _slipRow('Bonus PS', AppConfig.formatRp(bonusPs)),
+            _slipRow('Bonus Bebas', AppConfig.formatRp(customBonus)),
+            if (deductions > 0) _slipRow('Potongan', '- ${AppConfig.formatRp(deductions)}'),
+            const Divider(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Total Diterima', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                Text(
+                  AppConfig.formatRp(netSalary),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(ctx).colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _slipRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: Color(0xFF64748B))),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
   Future<void> _clockOut() async {
     setState(() {
       _submitting = true;
@@ -132,6 +204,78 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  void _showPayrollDetail(Map<String, dynamic> p) {
+    final isMid = p['cycle'] == 'mid_month';
+    final workedDays = int.tryParse(p['worked_days']?.toString() ?? '0') ?? 0;
+    final baseSalary = double.tryParse(p['base_salary']?.toString() ?? '0') ?? 0;
+    final bonusPs = double.tryParse(p['bonus_ps']?.toString() ?? '0') ?? 0;
+    final customBonus = double.tryParse(p['custom_bonus']?.toString() ?? '0') ?? 0;
+    final deductions = double.tryParse(p['deductions']?.toString() ?? '0') ?? 0;
+    final netSalary = double.tryParse(p['net_salary']?.toString() ?? '0') ?? 0;
+
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Slip Gaji ${p['period_month'] ?? '-'}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              isMid ? 'Siklus Pertengahan Bulan (Bonus Bebas)' : 'Siklus Akhir/Awal Bulan (Pokok + Bonus PS)',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+            ),
+            const Divider(height: 24),
+            _slipRow('Hari Kerja', '$workedDays hari'),
+            _slipRow('Gaji Pokok', AppConfig.formatRp(baseSalary)),
+            _slipRow('Bonus PS', AppConfig.formatRp(bonusPs)),
+            _slipRow('Bonus Bebas', AppConfig.formatRp(customBonus)),
+            if (deductions > 0) _slipRow('Potongan', '- ${AppConfig.formatRp(deductions)}'),
+            const Divider(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Total Diterima', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                Text(
+                  AppConfig.formatRp(netSalary),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(ctx).colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _slipRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: Color(0xFF64748B))),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
   }
 
   @override
@@ -168,6 +312,24 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         ),
                         const SizedBox(height: 12),
                       ],
+                      if (_payrolls.isNotEmpty) ...[
+                        Card(
+                          color: Colors.green.shade50,
+                          child: ListTile(
+                            leading: Icon(Icons.payments_rounded, color: Colors.green.shade700),
+                            title: Text(
+                              'Slip Gaji Terbaru (${_payrolls.first['period_month']})',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Text(
+                              'Total Diterima: ${AppConfig.formatRp(double.tryParse(_payrolls.first['net_salary']?.toString() ?? '0') ?? 0)} • Ketuk untuk detail',
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => _showPayrollDetail(_payrolls.first),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
@@ -190,7 +352,25 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                   isClockedIn ? 'Sedang Bekerja' : 'Belum Absen Masuk',
                                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                                 ),
-                                Container(
+                                if (_payrolls.isNotEmpty) ...[
+                        Card(
+                          color: Colors.green.shade50,
+                          child: ListTile(
+                            leading: Icon(Icons.payments_rounded, color: Colors.green.shade700),
+                            title: Text(
+                              'Slip Gaji Terbaru (${_payrolls.first['period_month']})',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Text(
+                              'Total Diterima: ${AppConfig.formatRp(double.tryParse(_payrolls.first['net_salary']?.toString() ?? '0') ?? 0)} • Ketuk untuk detail',
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => _showPayrollDetail(_payrolls.first),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
                                     color: Colors.white.withValues(alpha: 0.2),
@@ -279,18 +459,30 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       ],
                       const Text('Riwayat Slip Gaji', style: TextStyle(fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
+                      if (_payrolls.isEmpty)
+                        const Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Text(
+                              'Belum ada slip gaji yang diproses untuk akun ini.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Color(0xFF64748B)),
+                            ),
+                          ),
+                        ),
                       ..._payrolls.map((p) {
                         final isMid = p['cycle'] == 'mid_month';
                         final bonusPs = double.tryParse(p['bonus_ps']?.toString() ?? '0') ?? 0;
                         final customBonus = double.tryParse(p['custom_bonus']?.toString() ?? '0') ?? 0;
                         return Card(
                           child: ListTile(
+                            onTap: () => _showPayrollDetail(p),
                             title: Text(
                               '${p['period_month']} • ${isMid ? 'Pertengahan Bulan' : 'Akhir/Awal Bulan'}',
                               style: const TextStyle(fontWeight: FontWeight.bold),
                             ),
                             subtitle: Text(
-                              'Bonus PS: ${AppConfig.formatRp(bonusPs)} | Bonus Bebas: ${AppConfig.formatRp(customBonus)} | Status: ${p['status']}',
+                              'Bonus PS: ${AppConfig.formatRp(bonusPs)} | Bonus Bebas: ${AppConfig.formatRp(customBonus)} | Ketuk detail',
                             ),
                             trailing: Text(
                               AppConfig.formatRp(double.tryParse(p['net_salary'].toString()) ?? 0),

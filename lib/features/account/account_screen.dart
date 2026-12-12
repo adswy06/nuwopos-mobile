@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
 import '../../core/printer_service.dart';
@@ -245,7 +246,10 @@ class AccountScreen extends StatelessWidget {
                     child: FilledButton.tonalIcon(
                       onPressed: () async {
                         try {
-                          final res = await auth.api.dio.post('/notifications/test', data: {'source': 'mobile'});
+                          final res = await auth.api.dio.post('/notifications/test', data: {
+                            'source': 'mobile',
+                            'target': 'self',
+                          });
                           final msg = res.data?['message']?.toString() ?? 'Tes notifikasi berhasil dikirim.';
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -255,13 +259,13 @@ class AccountScreen extends StatelessWidget {
                         } catch (e) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Gagal mengirim tes notifikasi: $e')),
+                              SnackBar(content: Text(ApiClient.extractError(e))),
                             );
                           }
                         }
                       },
                       icon: const Icon(Icons.notifications_active_rounded, size: 18),
-                      label: const Text('Kirim Tes Notif (Mobile & Web)'),
+                      label: const Text('Kirim Tes Notif (HP Ini & Web)'),
                     ),
                   ),
                 ],
