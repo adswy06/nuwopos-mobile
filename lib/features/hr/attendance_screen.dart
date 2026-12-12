@@ -22,6 +22,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Map<String, dynamic>? _activeAttendance;
   Map<String, dynamic>? _todayShift;
   bool _isSwappedToday = false;
+  bool _completedToday = false;
   List<Map<String, dynamic>> _history = [];
   List<Map<String, dynamic>> _payrolls = [];
   List<Map<String, dynamic>> _notifications = [];
@@ -56,6 +57,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           _activeAttendance = attData['active_attendance'] as Map<String, dynamic>?;
           _todayShift = attData['today_shift'] as Map<String, dynamic>?;
           _isSwappedToday = attData['is_swapped_today'] == true;
+          _completedToday = attData['completed_today'] == true;
           _history = List<Map<String, dynamic>>.from(
             (attData['history'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
           );
@@ -221,14 +223,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       final bytes = await photo.readAsBytes();
       final selfieDataUri = 'data:image/jpeg;base64,${base64Encode(bytes)}';
       final pos = await _getLocation();
-      await api.dio.post('/hr/my-attendance/clock-in', data: {
+      final res = await api.dio.post('/hr/my-attendance/clock-in', data: {
         if (pos != null) 'latitude': pos.latitude,
         if (pos != null) 'longitude': pos.longitude,
         'selfie_base64': selfieDataUri,
       });
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Absen masuk berhasil dicatat!')));
+        final msg = res.data?['message']?.toString() ?? 'Absen masuk berhasil dicatat!';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     } catch (e) {
       if (mounted) setState(() => _error = ApiClient.extractError(e));
@@ -243,10 +246,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       _error = null;
     });
     try {
-      await context.read<AuthProvider>().api.dio.post('/hr/my-attendance/clock-out');
+      final res = await context.read<AuthProvider>().api.dio.post('/hr/my-attendance/clock-out');
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Absen pulang berhasil dicatat!')));
+        final msg = res.data?['message']?.toString() ?? 'Absen pulang berhasil dicatat!';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     } catch (e) {
       if (mounted) setState(() => _error = ApiClient.extractError(e));
@@ -398,7 +402,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  isClockedIn ? 'Sedang Bekerja' : 'Belum Absen Masuk',
+                                  isClockedIn
+                                      ? 'Sedang Bekerja'
+                                      : (_completedToday ? 'Absensi Hari Ini Selesai' : 'Belum Absen Masuk'),
                                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                                 ),
                                 Container(
@@ -442,10 +448,18 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                   foregroundColor: isClockedIn ? const Color(0xFF065F46) : const Color(0xFF1E3A8A),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                 ),
-                                onPressed: _submitting ? null : (isClockedIn ? _clockOut : _clockIn),
-                                icon: Icon(isClockedIn ? Icons.logout_rounded : Icons.login_rounded),
+                                onPressed: _submitting || (!isClockedIn && _completedToday)
+                                    ? null
+                                    : (isClockedIn ? _clockOut : _clockIn),
+                                icon: Icon(
+                                  isClockedIn
+                                      ? Icons.logout_rounded
+                                      : (_completedToday ? Icons.check_circle_rounded : Icons.login_rounded),
+                                ),
                                 label: Text(
-                                  isClockedIn ? 'Absen Pulang' : 'Absen Masuk (Selfie & GPS)',
+                                  isClockedIn
+                                      ? 'Absen Pulang'
+                                      : (_completedToday ? 'Sudah Absen Hari Ini' : 'Absen Masuk (Selfie & GPS)'),
                                   style: const TextStyle(fontWeight: FontWeight.bold),
                                 ),
                               ),
@@ -547,33 +561,39 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       const SizedBox(height: 16),
                       const Text('Riwayat Kehadiran', style: TextStyle(fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
-                      ..._history.map(
-                        (h) => Card(
+                      ..._history.map((h) {
+                        final isLate = h['status'] == 'late';
+                        final isEarlyLeave = h['checkout_status'] == 'early_leave';
+                        return Card(
                           child: ListTile(
                             leading: Icon(
                               Icons.access_time_rounded,
-                              color: h['status'] == 'late' ? Colors.orange : Colors.green,
+                              color: isLate ? Colors.orange : Colors.green,
                             ),
                             title: Text(h['clock_in_at'].toString()),
-                            subtitle: Text(h['clock_out_at'] != null ? 'Pulang: ${h['clock_out_at']}' : 'Belum pulang'),
+                            subtitle: Text(
+                              h['clock_out_at'] != null
+                                  ? 'Pulang: ${h['clock_out_at']}${isEarlyLeave ? ' (Pulang Awal)' : ''}'
+                                  : 'Belum pulang',
+                            ),
                             trailing: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: (h['status'] == 'late' ? Colors.orange : Colors.green).withValues(alpha: 0.15),
+                                color: (isLate ? Colors.orange : Colors.green).withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                h['status'] == 'late' ? 'Telat' : 'Hadir',
+                                isLate ? 'Telat' : 'Hadir',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
-                                  color: h['status'] == 'late' ? Colors.orange.shade800 : Colors.green.shade800,
+                                  color: isLate ? Colors.orange.shade800 : Colors.green.shade800,
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                      }),
                     ],
                   ),
                   ListView(
