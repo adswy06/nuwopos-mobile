@@ -1,6 +1,9 @@
+import 'dart:async';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth_provider.dart';
+import '../../core/push_service.dart';
 import '../account/account_screen.dart';
 import '../dashboard/owner_dashboard_screen.dart';
 import '../hr/attendance_screen.dart';
@@ -17,6 +20,37 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  StreamSubscription<RemoteMessage>? _fcmSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _fcmSub = PushService.onMessage.listen((message) {
+      if (!mounted) return;
+      final title = message.notification?.title ?? 'Notifikasi Baru';
+      final body = message.notification?.body ?? '';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              if (body.isNotEmpty) Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _fcmSub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

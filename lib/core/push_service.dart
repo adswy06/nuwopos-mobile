@@ -1,15 +1,28 @@
+import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'api_client.dart';
 
 class PushService {
   static bool _initialized = false;
+  static bool _listenerBound = false;
+  static final StreamController<RemoteMessage> _onMessageController =
+      StreamController<RemoteMessage>.broadcast();
+
+  static Stream<RemoteMessage> get onMessage => _onMessageController.stream;
 
   static Future<void> initAndRegister(ApiClient api) async {
     try {
       if (!_initialized) {
         await Firebase.initializeApp();
         _initialized = true;
+      }
+
+      if (!_listenerBound) {
+        _listenerBound = true;
+        FirebaseMessaging.onMessage.listen((message) {
+          _onMessageController.add(message);
+        });
       }
 
       final messaging = FirebaseMessaging.instance;

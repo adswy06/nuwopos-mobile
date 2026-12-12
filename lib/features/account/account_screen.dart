@@ -227,6 +227,48 @@ class AccountScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
+          const Text('Push Notifikasi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Uji pengiriman notifikasi realtime ke HP ini (FCM) dan ke aplikasi Web (SSE).',
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 44,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () async {
+                        try {
+                          final res = await auth.api.dio.post('/notifications/test', data: {'source': 'mobile'});
+                          final msg = res.data?['message']?.toString() ?? 'Tes notifikasi berhasil dikirim.';
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(msg)),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Gagal mengirim tes notifikasi: $e')),
+                            );
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.notifications_active_rounded, size: 18),
+                      label: const Text('Kirim Tes Notif (Mobile & Web)'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
           const Text('Cabang Aktif', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
           const SizedBox(height: 8),
           Card(
