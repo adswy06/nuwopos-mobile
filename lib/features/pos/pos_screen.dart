@@ -127,6 +127,18 @@ class _PosScreenState extends State<PosScreen> {
   }
 
   Future<void> _openBillsSheet() async {
+    try {
+      final api = context.read<AuthProvider>().api;
+      final res = await api.dio.get('/pos/transactions', queryParameters: {'status': 'open'});
+      if (mounted) {
+        setState(() {
+          _openBills = List<Map<String, dynamic>>.from(
+            (res.data['data'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
+          );
+        });
+      }
+    } catch (_) {}
+    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

@@ -6,6 +6,7 @@ import '../dashboard/owner_dashboard_screen.dart';
 import '../hr/attendance_screen.dart';
 import '../inventory/inventory_hpp_screen.dart';
 import '../pos/pos_screen.dart';
+import '../pos/today_transactions_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -22,9 +23,11 @@ class _MainShellState extends State<MainShell> {
     final auth = context.watch<AuthProvider>();
     final primary = Theme.of(context).colorScheme.primary;
 
+    final hasMobileNav = auth.permissions.any((p) => p.startsWith('mobile.'));
+
     final tabs = <({String label, IconData icon, IconData activeIcon, Widget page})>[];
 
-    if (auth.hasPermission('pos.checkout')) {
+    if (hasMobileNav ? auth.hasPermission('mobile.pos') : auth.hasPermission('pos.checkout')) {
       tabs.add((
         label: 'Kasir',
         icon: Icons.point_of_sale_outlined,
@@ -32,7 +35,15 @@ class _MainShellState extends State<MainShell> {
         page: const PosScreen(),
       ));
     }
-    if (auth.hasPermission('report.view')) {
+    if (hasMobileNav ? auth.hasPermission('mobile.history') : (auth.hasPermission('pos.checkout') || auth.hasPermission('report.view'))) {
+      tabs.add((
+        label: 'Riwayat',
+        icon: Icons.receipt_long_outlined,
+        activeIcon: Icons.receipt_long_rounded,
+        page: const TodayTransactionsScreen(),
+      ));
+    }
+    if (hasMobileNav ? auth.hasPermission('mobile.owner') : auth.hasPermission('report.view')) {
       tabs.add((
         label: 'Owner',
         icon: Icons.analytics_outlined,
@@ -40,7 +51,7 @@ class _MainShellState extends State<MainShell> {
         page: const OwnerDashboardScreen(),
       ));
     }
-    if (auth.hasPermission('stock.view') || auth.hasPermission('hpp.view')) {
+    if (hasMobileNav ? auth.hasPermission('mobile.inventory') : (auth.hasPermission('stock.view') || auth.hasPermission('hpp.view'))) {
       tabs.add((
         label: 'Stok & HPP',
         icon: Icons.inventory_2_outlined,
@@ -48,18 +59,22 @@ class _MainShellState extends State<MainShell> {
         page: const InventoryHppScreen(),
       ));
     }
-    tabs.add((
-      label: 'Absensi',
-      icon: Icons.fingerprint_outlined,
-      activeIcon: Icons.fingerprint_rounded,
-      page: const AttendanceScreen(),
-    ));
-    tabs.add((
-      label: 'Akun',
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
-      page: const AccountScreen(),
-    ));
+    if (!hasMobileNav || auth.hasPermission('mobile.attendance')) {
+      tabs.add((
+        label: 'Absensi',
+        icon: Icons.fingerprint_outlined,
+        activeIcon: Icons.fingerprint_rounded,
+        page: const AttendanceScreen(),
+      ));
+    }
+    if (!hasMobileNav || auth.hasPermission('mobile.account') || tabs.isEmpty) {
+      tabs.add((
+        label: 'Akun',
+        icon: Icons.person_outline_rounded,
+        activeIcon: Icons.person_rounded,
+        page: const AccountScreen(),
+      ));
+    }
 
     final safeIndex = _index >= tabs.length ? 0 : _index;
 
