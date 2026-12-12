@@ -1,0 +1,38 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'api_client.dart';
+
+class PushService {
+  static bool _initialized = false;
+
+  static Future<void> initAndRegister(ApiClient api) async {
+    try {
+      if (!_initialized) {
+        await Firebase.initializeApp();
+        _initialized = true;
+      }
+
+      final messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission(alert: true, badge: true, sound: true);
+
+      final fcmToken = await messaging.getToken();
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        await api.dio.post('/hr/device-token', data: {
+          'token': fcmToken,
+          'platform': 'android',
+        });
+      }
+
+      messaging.onTokenRefresh.listen((newToken) async {
+        try {
+          await api.dio.post('/hr/device-token', data: {
+            'token': newToken,
+            'platform': 'android',
+          });
+        } catch (_) {}
+      });
+    } catch (_) {
+      // Aman diabaikan jika google-services.json belum dipasang
+    }
+  }
+}

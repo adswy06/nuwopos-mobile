@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'api_client.dart';
 import 'config.dart';
+import 'push_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   static const _tokenKey = 'nuwopos_mobile_token';
@@ -66,6 +67,7 @@ class AuthProvider extends ChangeNotifier {
         final data = res.data['data'] as Map<String, dynamic>;
         token = savedToken;
         _applyProfile(data, preferredOutletId: outletId);
+        PushService.initAndRegister(api);
       }
     } catch (_) {
       await logout();
@@ -88,6 +90,7 @@ class AuthProvider extends ChangeNotifier {
     if (activeOutletId != null) {
       await _storage.write(key: _outletKey, value: activeOutletId.toString());
     }
+    PushService.initAndRegister(api);
     notifyListeners();
   }
 

@@ -40,6 +40,8 @@ jobs:
           cache: true
 
       - name: Generate Android project, flavors & permissions
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: bash scripts/setup_android.sh
 
       - name: Install dependencies, generate app icon & analyze

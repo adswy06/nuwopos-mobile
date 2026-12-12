@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   dio: ^5.7.0
   esc_pos_utils_plus: ^2.0.4
+  firebase_core: ^3.12.1
+  firebase_messaging: ^15.2.4
   flutter_dotenv: ^5.2.1
   flutter_secure_storage: ^9.2.2
   geolocator: ^13.0.2
