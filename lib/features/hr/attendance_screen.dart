@@ -242,7 +242,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                             trailing: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: (h['status'] == 'late' ? Colors.orange : Colors.green).withOpacity(0.15),
+                                color: (h['status'] == 'late' ? Colors.orange : Colors.green).withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
