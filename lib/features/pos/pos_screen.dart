@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
+import '../../core/app_toast.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
 import '../../core/printer_service.dart';
@@ -487,9 +488,11 @@ Future<void> _showReceiptDialog({
               footer: auth.activeOutlet?['receipt_footer']?.toString(),
             );
             if (dCtx.mounted) {
-              ScaffoldMessenger.of(dCtx).showSnackBar(
-                SnackBar(content: Text(ok ? 'Struk sedang dicetak...' : (printer.lastError ?? 'Printer belum terhubung.'))),
-              );
+              if (ok) {
+                AppToast.info(dCtx, 'Struk sedang dicetak...');
+              } else {
+                AppToast.error(dCtx, printer.lastError ?? 'Printer belum terhubung.');
+              }
             }
           },
           icon: const Icon(Icons.print_rounded),
@@ -554,12 +557,10 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
       if (mounted) {
         Navigator.of(context).pop(true);
         if (isAddingToOpenBill) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Pesanan ditambahkan ke ${tx['invoice_number']} (Total: ${AppConfig.formatRp(tx['grand_total'])})',
-              ),
-            ),
+          AppToast.success(
+            context,
+            'Pesanan ditambahkan ke ${tx['invoice_number']} (Total: ${AppConfig.formatRp(tx['grand_total'])})',
+            title: 'Open Bill Diperbarui',
           );
         } else {
           await _showReceiptDialog(
@@ -867,7 +868,7 @@ class _OpenBillsSheetState extends State<_OpenBillsSheet> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
+        AppToast.error(context, ApiClient.extractError(e));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

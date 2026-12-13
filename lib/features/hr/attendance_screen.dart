@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
+import '../../core/app_toast.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
 import '../../core/push_service.dart';
@@ -108,9 +109,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Future<void> _openShiftSwapDialog() async {
     if (_colleagues.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Belum ada rekan kerja lain yang bisa diajak tukar shift.')),
-      );
+      AppToast.info(context, 'Belum ada rekan kerja lain yang bisa diajak tukar shift.');
       return;
     }
 
@@ -183,18 +182,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                             'reason': reasonCtrl.text.trim(),
                           });
                           if (ctx.mounted) Navigator.pop(ctx);
-                          await _load();
+                          await _load(silent: true);
                           if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Pengajuan tukar shift berhasil dikirim!')),
-                            );
+                            AppToast.success(context, 'Pengajuan tukar shift berhasil dikirim!', title: 'Tukar Shift');
                           }
                         } catch (e) {
                           setModalState(() => submitting = false);
                           if (ctx.mounted) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              SnackBar(content: Text(ApiClient.extractError(e))),
-                            );
+                            AppToast.error(ctx, ApiClient.extractError(e));
                           }
                         }
                       },
@@ -251,10 +246,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       await _load();
       if (mounted) {
         final msg = res.data?['message']?.toString() ?? 'Absen masuk berhasil dicatat!';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+        AppToast.success(context, msg, title: 'Absen Masuk');
       }
     } catch (e) {
-      if (mounted) setState(() => _error = ApiClient.extractError(e));
+      if (mounted) {
+        final err = ApiClient.extractError(e);
+        setState(() => _error = err);
+        AppToast.error(context, err, title: 'Absen Masuk Gagal');
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -270,10 +269,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       await _load();
       if (mounted) {
         final msg = res.data?['message']?.toString() ?? 'Absen pulang berhasil dicatat!';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+        AppToast.success(context, msg, title: 'Absen Pulang');
       }
     } catch (e) {
-      if (mounted) setState(() => _error = ApiClient.extractError(e));
+      if (mounted) {
+        final err = ApiClient.extractError(e);
+        setState(() => _error = err);
+        AppToast.error(context, err, title: 'Absen Pulang Gagal');
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -539,13 +542,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                     children: [
                                       TextButton(
                                         onPressed: () async {
-                                          final messenger = ScaffoldMessenger.of(context);
                                           final api = context.read<AuthProvider>().api;
                                           try {
                                             await api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'rejected'});
-                                            await _load();
+                                            await _load(silent: true);
+                                            if (mounted) {
+                                              AppToast.info(context, 'Pengajuan tukar shift ditolak.', title: 'Tukar Shift');
+                                            }
                                           } catch (e) {
-                                            messenger.showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
+                                            if (mounted) {
+                                              AppToast.error(context, ApiClient.extractError(e));
+                                            }
                                           }
                                         },
                                         child: const Text('Tolak', style: TextStyle(color: Colors.red)),
@@ -553,13 +560,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                       const SizedBox(width: 8),
                                       FilledButton(
                                         onPressed: () async {
-                                          final messenger = ScaffoldMessenger.of(context);
                                           final api = context.read<AuthProvider>().api;
                                           try {
                                             await api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'approved'});
-                                            await _load();
+                                            await _load(silent: true);
+                                            if (mounted) {
+                                              AppToast.success(context, 'Pengajuan tukar shift disetujui.', title: 'Tukar Shift');
+                                            }
                                           } catch (e) {
-                                            messenger.showSnackBar(SnackBar(content: Text(ApiClient.extractError(e))));
+                                            if (mounted) {
+                                              AppToast.error(context, ApiClient.extractError(e));
+                                            }
                                           }
                                         },
                                         child: const Text('Setujui'),

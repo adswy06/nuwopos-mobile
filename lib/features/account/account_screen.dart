@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
+import '../../core/app_toast.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
 import '../../core/printer_service.dart';
@@ -210,9 +211,11 @@ class AccountScreen extends StatelessWidget {
                                   outletName: auth.activeOutlet?['name']?.toString() ?? 'Cabang',
                                 );
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(ok ? 'Tes struk berhasil dicetak!' : (printer.lastError ?? 'Gagal mencetak.'))),
-                                  );
+                                  if (ok) {
+                                    AppToast.success(context, 'Tes struk berhasil dicetak!');
+                                  } else {
+                                    AppToast.error(context, printer.lastError ?? 'Gagal mencetak.');
+                                  }
                                 }
                               },
                               icon: const Icon(Icons.receipt_long_rounded, size: 18),
@@ -252,15 +255,11 @@ class AccountScreen extends StatelessWidget {
                           });
                           final msg = res.data?['message']?.toString() ?? 'Tes notifikasi berhasil dikirim.';
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(msg)),
-                            );
+                            AppToast.success(context, msg, title: 'Tes Notifikasi');
                           }
                         } catch (e) {
                           if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(ApiClient.extractError(e))),
-                            );
+                            AppToast.error(context, ApiClient.extractError(e));
                           }
                         }
                       },
