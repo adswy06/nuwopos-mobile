@@ -117,8 +117,11 @@ class _InventoryHppScreenState extends State<InventoryHppScreen> {
                 ? Center(child: Text(_error!))
                 : TabBarView(
                     children: [
-                      ListView.builder(
-                        padding: const EdgeInsets.all(12),
+                      RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(12),
                         itemCount: _stocks.length,
                         itemBuilder: (_, i) {
                           final s = _stocks[i];
@@ -148,9 +151,13 @@ class _InventoryHppScreenState extends State<InventoryHppScreen> {
                           );
                         },
                       ),
+                      ),
                       if (canHpp)
-                        ListView.builder(
-                          padding: const EdgeInsets.all(12),
+                        RefreshIndicator(
+                          onRefresh: _load,
+                          child: ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.all(12),
                           itemCount: _hppItems.length + 1,
                           itemBuilder: (_, idx) {
                             if (idx == 0) {
@@ -179,6 +186,7 @@ class _InventoryHppScreenState extends State<InventoryHppScreen> {
                               ),
                             );
                           },
+                        ),
                         ),
                     ],
                   ),

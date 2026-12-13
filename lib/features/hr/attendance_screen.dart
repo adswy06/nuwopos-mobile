@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -6,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
+import '../../core/push_service.dart';
 import '../../core/skeleton.dart';
 
 class AttendanceScreen extends StatefulWidget {
@@ -30,18 +33,35 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   List<Map<String, dynamic>> _shiftSwaps = [];
   bool _canApproveSwaps = false;
   List<Map<String, dynamic>> _pendingApprovals = [];
+  StreamSubscription<RemoteMessage>? _pushSub;
+  StreamSubscription<RemoteMessage>? _pushOpenSub;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _pushSub = PushService.onMessage.listen((_) {
+      if (mounted) _load(silent: true);
+    });
+    _pushOpenSub = PushService.onMessageOpened.listen((_) {
+      if (mounted) _load(silent: true);
+    });
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _pushSub?.cancel();
+    _pushOpenSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final api = context.read<AuthProvider>().api;
       final [attRes, payRes, notifRes, swapRes] = await Future.wait([
@@ -365,9 +385,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             ? const ListSkeleton(count: 4)
             : TabBarView(
                 children: [
-                  ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
+                  RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: [
                       if (_error != null) ...[
                         Card(
                           color: Theme.of(context).colorScheme.errorContainer,
@@ -615,9 +638,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       }),
                     ],
                   ),
-                  ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
+                  ),
+                  RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: [
                       if (_notifications.isNotEmpty) ...[
                         const Text('Notifikasi Gaji', style: TextStyle(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
@@ -668,6 +695,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         );
                       }),
                     ],
+                  ),
                   ),
                 ],
               ),
