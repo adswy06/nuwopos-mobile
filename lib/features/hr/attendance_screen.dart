@@ -202,6 +202,23 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
+  Future<void> _respondShiftSwap(int swapId, String status) async {
+    final api = context.read<AuthProvider>().api;
+    try {
+      await api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': status});
+      await _load(silent: true);
+      if (!mounted) return;
+      if (status == 'approved') {
+        AppToast.success(context, 'Pengajuan tukar shift disetujui.', title: 'Tukar Shift');
+      } else {
+        AppToast.info(context, 'Pengajuan tukar shift ditolak.', title: 'Tukar Shift');
+      }
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(context, ApiClient.extractError(e));
+    }
+  }
+
   Future<Position?> _getLocation() async {
     final enabled = await Geolocator.isLocationServiceEnabled();
     if (!enabled) return null;
@@ -541,38 +558,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                     mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
                                       TextButton(
-                                        onPressed: () async {
-                                          final api = context.read<AuthProvider>().api;
-                                          try {
-                                            await api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'rejected'});
-                                            await _load(silent: true);
-                                            if (mounted) {
-                                              AppToast.info(context, 'Pengajuan tukar shift ditolak.', title: 'Tukar Shift');
-                                            }
-                                          } catch (e) {
-                                            if (mounted) {
-                                              AppToast.error(context, ApiClient.extractError(e));
-                                            }
-                                          }
-                                        },
+                                        onPressed: () => _respondShiftSwap(swapId, 'rejected'),
                                         child: const Text('Tolak', style: TextStyle(color: Colors.red)),
                                       ),
                                       const SizedBox(width: 8),
                                       FilledButton(
-                                        onPressed: () async {
-                                          final api = context.read<AuthProvider>().api;
-                                          try {
-                                            await api.dio.post('/hr/shift-swaps/$swapId/approve', data: {'status': 'approved'});
-                                            await _load(silent: true);
-                                            if (mounted) {
-                                              AppToast.success(context, 'Pengajuan tukar shift disetujui.', title: 'Tukar Shift');
-                                            }
-                                          } catch (e) {
-                                            if (mounted) {
-                                              AppToast.error(context, ApiClient.extractError(e));
-                                            }
-                                          }
-                                        },
+                                        onPressed: () => _respondShiftSwap(swapId, 'approved'),
                                         child: const Text('Setujui'),
                                       ),
                                     ],
