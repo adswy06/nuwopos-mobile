@@ -532,79 +532,77 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         icon: const Icon(Icons.swap_horiz_rounded),
                         label: const Text('Ajukan Tukar Shift'),
                       ),
-                      if (_workHours != null) ...[
-                        const SizedBox(height: 12),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Expanded(
-                                      child: Text(
-                                        'Ringkasan Kehadiran Saya',
-                                        style: TextStyle(fontWeight: FontWeight.bold),
-                                      ),
+                      const SizedBox(height: 12),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Ringkasan Kehadiran Saya',
+                                      style: TextStyle(fontWeight: FontWeight.bold),
                                     ),
-                                    SegmentedButton<String>(
-                                      showSelectedIcon: false,
-                                      style: const ButtonStyle(
-                                        visualDensity: VisualDensity.compact,
-                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                      ),
-                                      segments: const [
-                                        ButtonSegment(value: 'week', label: Text('Mgg', style: TextStyle(fontSize: 11))),
-                                        ButtonSegment(value: 'month', label: Text('Bln', style: TextStyle(fontSize: 11))),
-                                        ButtonSegment(value: 'year', label: Text('Thn', style: TextStyle(fontSize: 11))),
-                                      ],
-                                      selected: {_summaryPeriod},
-                                      onSelectionChanged: (val) {
-                                        if (val.isNotEmpty) {
-                                          setState(() => _summaryPeriod = val.first);
-                                        }
-                                      },
+                                  ),
+                                  SegmentedButton<String>(
+                                    showSelectedIcon: false,
+                                    style: const ButtonStyle(
+                                      visualDensity: VisualDensity.compact,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                     ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _workHourMetric(
-                                        'Total Masuk',
-                                        '${_workHours!['${_summaryPeriod}_shifts'] ?? 0}x',
-                                        _summaryPeriod == 'week'
-                                            ? 'Minggu ini'
-                                            : (_summaryPeriod == 'month' ? 'Bulan ini' : 'Tahun ini'),
-                                      ),
+                                    segments: const [
+                                      ButtonSegment(value: 'week', label: Text('Mgg', style: TextStyle(fontSize: 11))),
+                                      ButtonSegment(value: 'month', label: Text('Bln', style: TextStyle(fontSize: 11))),
+                                      ButtonSegment(value: 'year', label: Text('Thn', style: TextStyle(fontSize: 11))),
+                                    ],
+                                    selected: {_summaryPeriod},
+                                    onSelectionChanged: (val) {
+                                      if (val.isNotEmpty) {
+                                        setState(() => _summaryPeriod = val.first);
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _workHourMetric(
+                                      'Total Masuk',
+                                      '${(_workHours ?? const {})['${_summaryPeriod}_shifts'] ?? 0}x',
+                                      _summaryPeriod == 'week'
+                                          ? 'Minggu ini'
+                                          : (_summaryPeriod == 'month' ? 'Bulan ini' : 'Tahun ini'),
                                     ),
-                                    Expanded(
-                                      child: _workHourMetric(
-                                        'Total Jam Kerja',
-                                        '${_workHours!['${_summaryPeriod}_hours'] ?? 0} jam',
-                                        _summaryPeriod == 'week'
-                                            ? 'Minggu ini'
-                                            : (_summaryPeriod == 'month' ? 'Bulan ini' : 'Tahun ini'),
-                                      ),
+                                  ),
+                                  Expanded(
+                                    child: _workHourMetric(
+                                      'Total Jam Kerja',
+                                      '${(_workHours ?? const {})['${_summaryPeriod}_hours'] ?? 0} jam',
+                                      _summaryPeriod == 'week'
+                                          ? 'Minggu ini'
+                                          : (_summaryPeriod == 'month' ? 'Bulan ini' : 'Tahun ini'),
                                     ),
-                                    Expanded(
-                                      child: _workHourMetric(
-                                        'Total Telat',
-                                        '${_workHours!['${_summaryPeriod}_late'] ?? 0}x',
-                                        _summaryPeriod == 'week'
-                                            ? 'Minggu ini'
-                                            : (_summaryPeriod == 'month' ? 'Bulan ini' : 'Tahun ini'),
-                                      ),
+                                  ),
+                                  Expanded(
+                                    child: _workHourMetric(
+                                      'Total Telat',
+                                      '${(_workHours ?? const {})['${_summaryPeriod}_late'] ?? 0}x',
+                                      _summaryPeriod == 'week'
+                                          ? 'Minggu ini'
+                                          : (_summaryPeriod == 'month' ? 'Bulan ini' : 'Tahun ini'),
                                     ),
-                                  ],
-                                ),
-                              ],
-                            ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                       if (_canApproveSwaps && _pendingApprovals.isNotEmpty) ...[
                         const SizedBox(height: 14),
                         const Text('Perlu Persetujuan Tukar Shift', style: TextStyle(fontWeight: FontWeight.bold)),
