@@ -34,6 +34,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   List<Map<String, dynamic>> _shiftSwaps = [];
   bool _canApproveSwaps = false;
   List<Map<String, dynamic>> _pendingApprovals = [];
+  Map<String, dynamic>? _workHours;
   StreamSubscription<RemoteMessage>? _pushSub;
   StreamSubscription<RemoteMessage>? _pushOpenSub;
 
@@ -98,6 +99,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           _pendingApprovals = List<Map<String, dynamic>>.from(
             (swapData['pending_approvals'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
           );
+          _workHours = attData['work_hours'] is Map ? Map<String, dynamic>.from(attData['work_hours'] as Map) : null;
         });
       }
     } catch (e) {
@@ -529,6 +531,46 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         icon: const Icon(Icons.swap_horiz_rounded),
                         label: const Text('Ajukan Tukar Shift'),
                       ),
+                      if (_workHours != null) ...[
+                        const SizedBox(height: 12),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Total Jam Kerja Saya', style: TextStyle(fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _workHourMetric(
+                                        'Minggu Ini',
+                                        '${_workHours!['week_hours'] ?? 0} jam',
+                                        '${_workHours!['week_shifts'] ?? 0} shift',
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: _workHourMetric(
+                                        'Bulan Ini',
+                                        '${_workHours!['month_hours'] ?? 0} jam',
+                                        '${_workHours!['month_shifts'] ?? 0} shift',
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: _workHourMetric(
+                                        'Tahun Ini',
+                                        '${_workHours!['year_hours'] ?? 0} jam',
+                                        '${_workHours!['year_shifts'] ?? 0} shift',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                       if (_canApproveSwaps && _pendingApprovals.isNotEmpty) ...[
                         const SizedBox(height: 14),
                         const Text('Perlu Persetujuan Tukar Shift', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -701,6 +743,26 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+
+  Widget _workHourMetric(String label, String value, String subtitle) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+          const SizedBox(height: 2),
+          Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+          Text(subtitle, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+        ],
       ),
     );
   }

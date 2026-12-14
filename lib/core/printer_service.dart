@@ -112,6 +112,7 @@ class PrinterService extends ChangeNotifier {
     final profile = await CapabilityProfile.load();
     final gen = Generator(paperSize == '80mm' ? PaperSize.mm80 : PaperSize.mm58, profile);
     final bytes = <int>[];
+    bytes.addAll(gen.text('HYPEBEAST GAME CENTER', styles: const PosStyles(align: PosAlign.center, bold: true)));
     bytes.addAll(gen.text(tenantName, styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2)));
     bytes.addAll(gen.text(outletName, styles: const PosStyles(align: PosAlign.center)));
     bytes.addAll(gen.hr());
@@ -143,6 +144,7 @@ class PrinterService extends ChangeNotifier {
     final profile = await CapabilityProfile.load();
     final gen = Generator(paperSize == '80mm' ? PaperSize.mm80 : PaperSize.mm58, profile);
     final bytes = <int>[];
+    bytes.addAll(gen.text('HYPEBEAST GAME CENTER', styles: const PosStyles(align: PosAlign.center, bold: true)));
     bytes.addAll(gen.text(tenantName, styles: const PosStyles(align: PosAlign.center, bold: true)));
     bytes.addAll(gen.text(outletName, styles: const PosStyles(align: PosAlign.center)));
     bytes.addAll(gen.hr());
