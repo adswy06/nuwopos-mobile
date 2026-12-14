@@ -35,6 +35,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   bool _canApproveSwaps = false;
   List<Map<String, dynamic>> _pendingApprovals = [];
   Map<String, dynamic>? _workHours;
+  String _summaryPeriod = 'month';
   StreamSubscription<RemoteMessage>? _pushSub;
   StreamSubscription<RemoteMessage>? _pushOpenSub;
 
@@ -539,29 +540,62 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Total Jam Kerja Saya', style: TextStyle(fontWeight: FontWeight.bold)),
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Text(
+                                        'Ringkasan Kehadiran Saya',
+                                        style: TextStyle(fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                    SegmentedButton<String>(
+                                      showSelectedIcon: false,
+                                      style: const ButtonStyle(
+                                        visualDensity: VisualDensity.compact,
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      segments: const [
+                                        ButtonSegment(value: 'week', label: Text('Mgg', style: TextStyle(fontSize: 11))),
+                                        ButtonSegment(value: 'month', label: Text('Bln', style: TextStyle(fontSize: 11))),
+                                        ButtonSegment(value: 'year', label: Text('Thn', style: TextStyle(fontSize: 11))),
+                                      ],
+                                      selected: {_summaryPeriod},
+                                      onSelectionChanged: (val) {
+                                        if (val.isNotEmpty) {
+                                          setState(() => _summaryPeriod = val.first);
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
                                 const SizedBox(height: 10),
                                 Row(
                                   children: [
                                     Expanded(
                                       child: _workHourMetric(
-                                        'Minggu Ini',
-                                        '${_workHours!['week_hours'] ?? 0} jam',
-                                        '${_workHours!['week_shifts'] ?? 0} shift',
+                                        'Total Masuk',
+                                        '${_workHours!['${_summaryPeriod}_shifts'] ?? 0}x',
+                                        _summaryPeriod == 'week'
+                                            ? 'Minggu ini'
+                                            : (_summaryPeriod == 'month' ? 'Bulan ini' : 'Tahun ini'),
                                       ),
                                     ),
                                     Expanded(
                                       child: _workHourMetric(
-                                        'Bulan Ini',
-                                        '${_workHours!['month_hours'] ?? 0} jam',
-                                        '${_workHours!['month_shifts'] ?? 0} shift',
+                                        'Total Jam Kerja',
+                                        '${_workHours!['${_summaryPeriod}_hours'] ?? 0} jam',
+                                        _summaryPeriod == 'week'
+                                            ? 'Minggu ini'
+                                            : (_summaryPeriod == 'month' ? 'Bulan ini' : 'Tahun ini'),
                                       ),
                                     ),
                                     Expanded(
                                       child: _workHourMetric(
-                                        'Tahun Ini',
-                                        '${_workHours!['year_hours'] ?? 0} jam',
-                                        '${_workHours!['year_shifts'] ?? 0} shift',
+                                        'Total Telat',
+                                        '${_workHours!['${_summaryPeriod}_late'] ?? 0}x',
+                                        _summaryPeriod == 'week'
+                                            ? 'Minggu ini'
+                                            : (_summaryPeriod == 'month' ? 'Bulan ini' : 'Tahun ini'),
                                       ),
                                     ),
                                   ],
