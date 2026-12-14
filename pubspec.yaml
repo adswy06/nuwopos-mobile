@@ -39,6 +39,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon.png
+    - assets/brand-logo.png
     - .env.dev
     - .env.stg
     - .env.prod

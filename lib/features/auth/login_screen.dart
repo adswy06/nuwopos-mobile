@@ -99,13 +99,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                         ),
-                        child: NuwoLogoWidget(size: 52, primaryColor: primary),
+                        child: Image.asset(
+                          'assets/brand-logo.png',
+                          height: 48,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => NuwoLogoWidget(size: 52, primaryColor: primary),
+                        ),
                       ),
                       const SizedBox(height: 18),
                       const Text(
