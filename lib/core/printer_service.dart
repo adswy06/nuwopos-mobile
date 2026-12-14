@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:image/image.dart' as img;
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'config.dart';
 
@@ -112,7 +114,6 @@ class PrinterService extends ChangeNotifier {
     final profile = await CapabilityProfile.load();
     final gen = Generator(paperSize == '80mm' ? PaperSize.mm80 : PaperSize.mm58, profile);
     final bytes = <int>[];
-    bytes.addAll(gen.text('HYPEBEAST GAME CENTER', styles: const PosStyles(align: PosAlign.center, bold: true)));
     bytes.addAll(gen.text(tenantName, styles: const PosStyles(align: PosAlign.center, bold: true, height: PosTextSize.size2)));
     bytes.addAll(gen.text(outletName, styles: const PosStyles(align: PosAlign.center)));
     bytes.addAll(gen.hr());
@@ -124,6 +125,41 @@ class PrinterService extends ChangeNotifier {
     return PrintBluetoothThermal.writeBytes(bytes);
   }
 
+  Future<img.Image?> _fetchMonochromeLogo(String? logoUrl, {required int maxWidth}) async {
+    if (logoUrl == null || logoUrl.trim().isEmpty) return null;
+    try {
+      var resolved = logoUrl.trim();
+      if (resolved.startsWith('/')) {
+        final origin = AppConfig.baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+        resolved = '$origin$resolved';
+      }
+      final resp = await Dio().get<List<int>>(
+        resolved,
+        options: Options(
+          responseType: ResponseType.bytes,
+          receiveTimeout: const Duration(seconds: 4),
+          sendTimeout: const Duration(seconds: 4),
+        ),
+      );
+      final raw = resp.data;
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = img.decodeImage(Uint8List.fromList(raw));
+      if (decoded == null) return null;
+
+      final resized = decoded.width > maxWidth ? img.copyResize(decoded, width: maxWidth) : decoded;
+      // Composite di atas putih agar area transparan menjadi putih pada kertas thermal
+      final canvas = img.Image(width: resized.width, height: resized.height);
+      img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
+      img.compositeImage(canvas, resized);
+
+      // Konversi otomatis ke hitam-putih kontras tinggi untuk printer thermal
+      final gray = img.grayscale(canvas);
+      return img.luminanceThreshold(gray, threshold: 0.55);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool> printReceipt({
     required String tenantName,
     required String outletName,
@@ -132,6 +168,7 @@ class PrinterService extends ChangeNotifier {
     required String paymentMethod,
     required double total,
     required List<({String name, int qty, double price})> items,
+    String? logoUrl,
     String? customerName,
     String? footer,
   }) async {
@@ -144,7 +181,10 @@ class PrinterService extends ChangeNotifier {
     final profile = await CapabilityProfile.load();
     final gen = Generator(paperSize == '80mm' ? PaperSize.mm80 : PaperSize.mm58, profile);
     final bytes = <int>[];
-    bytes.addAll(gen.text('HYPEBEAST GAME CENTER', styles: const PosStyles(align: PosAlign.center, bold: true)));
+    final bwLogo = await _fetchMonochromeLogo(logoUrl, maxWidth: paperSize == '80mm' ? 260 : 180);
+    if (bwLogo != null) {
+      bytes.addAll(gen.imageRaster(bwLogo, align: PosAlign.center));
+    }
     bytes.addAll(gen.text(tenantName, styles: const PosStyles(align: PosAlign.center, bold: true)));
     bytes.addAll(gen.text(outletName, styles: const PosStyles(align: PosAlign.center)));
     bytes.addAll(gen.hr());

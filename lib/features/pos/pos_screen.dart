@@ -484,6 +484,7 @@ Future<void> _showReceiptDialog({
               paymentMethod: paymentMethod,
               total: total,
               items: items,
+              logoUrl: auth.tenant?['logo_url']?.toString(),
               customerName: customerName,
               footer: auth.activeOutlet?['receipt_footer']?.toString(),
             );
