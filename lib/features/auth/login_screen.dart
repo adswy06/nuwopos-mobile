@@ -138,19 +138,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 _brandLogoUrl!,
                                 height: 48,
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => Image.asset(
-                                  'assets/brand-logo.png',
-                                  height: 48,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (_, __, ___) => NuwoLogoWidget(size: 52, primaryColor: primary),
-                                ),
-                              )
-                            : Image.asset(
-                                'assets/brand-logo.png',
-                                height: 48,
-                                fit: BoxFit.contain,
                                 errorBuilder: (_, __, ___) => NuwoLogoWidget(size: 52, primaryColor: primary),
-                              ),
+                              )
+                            : NuwoLogoWidget(size: 52, primaryColor: primary),
                       ),
                       const SizedBox(height: 18),
                       Text(

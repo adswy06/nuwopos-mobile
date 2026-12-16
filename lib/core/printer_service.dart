@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image/image.dart' as img;
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
@@ -127,35 +126,24 @@ class PrinterService extends ChangeNotifier {
   }
 
   Future<img.Image?> _fetchMonochromeLogo(String? logoUrl, {required int maxWidth}) async {
+    if (logoUrl == null || logoUrl.trim().isEmpty) return null;
     try {
-      Uint8List? rawBytes;
-      if (logoUrl != null && logoUrl.trim().isNotEmpty) {
-        var resolved = logoUrl.trim();
-        if (resolved.startsWith('/')) {
-          final origin = AppConfig.baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
-          resolved = '$origin$resolved';
-        }
-        try {
-          final resp = await Dio().get<List<int>>(
-            resolved,
-            options: Options(
-              responseType: ResponseType.bytes,
-              receiveTimeout: const Duration(seconds: 4),
-              sendTimeout: const Duration(seconds: 4),
-            ),
-          );
-          if (resp.data != null && resp.data!.isNotEmpty) {
-            rawBytes = Uint8List.fromList(resp.data!);
-          }
-        } catch (_) {}
+      var resolved = logoUrl.trim();
+      if (resolved.startsWith('/')) {
+        final origin = AppConfig.baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+        resolved = '$origin$resolved';
       }
-
-      if (rawBytes == null) {
-        final assetData = await rootBundle.load('assets/brand-logo.png');
-        rawBytes = assetData.buffer.asUint8List();
-      }
-
-      final decoded = img.decodeImage(rawBytes);
+      final resp = await Dio().get<List<int>>(
+        resolved,
+        options: Options(
+          responseType: ResponseType.bytes,
+          receiveTimeout: const Duration(seconds: 4),
+          sendTimeout: const Duration(seconds: 4),
+        ),
+      );
+      final raw = resp.data;
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = img.decodeImage(Uint8List.fromList(raw));
       if (decoded == null) return null;
 
       final resized = decoded.width > maxWidth ? img.copyResize(decoded, width: maxWidth) : decoded;
