@@ -19,6 +19,34 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscure = true;
   bool _loading = false;
   String? _error;
+  String _brandName = 'NuwoPos Mobile';
+  String? _brandLogoUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPublicBrand();
+  }
+
+  Future<void> _loadPublicBrand() async {
+    try {
+      final api = context.read<AuthProvider>().api;
+      final res = await api.dio.get('/public/brand');
+      final data = res.data['data'] as Map<String, dynamic>?;
+      if (data == null || !mounted) return;
+      var logo = data['logo_url']?.toString();
+      if (logo != null && logo.startsWith('/')) {
+        final origin = AppConfig.baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+        logo = '$origin$logo';
+      }
+      setState(() {
+        if ((data['name']?.toString() ?? '').isNotEmpty) {
+          _brandName = data['name'].toString();
+        }
+        _brandLogoUrl = (logo != null && logo.isNotEmpty) ? logo : null;
+      });
+    } catch (_) {}
+  }
   String? _selectedDemo;
 
   static const _demoAccounts = [
@@ -105,17 +133,29 @@ class _LoginScreenState extends State<LoginScreen> {
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
                         ),
-                        child: Image.asset(
-                          'assets/brand-logo.png',
-                          height: 48,
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => NuwoLogoWidget(size: 52, primaryColor: primary),
-                        ),
+                        child: _brandLogoUrl != null
+                            ? Image.network(
+                                _brandLogoUrl!,
+                                height: 48,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => Image.asset(
+                                  'assets/brand-logo.png',
+                                  height: 48,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => NuwoLogoWidget(size: 52, primaryColor: primary),
+                                ),
+                              )
+                            : Image.asset(
+                                'assets/brand-logo.png',
+                                height: 48,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => NuwoLogoWidget(size: 52, primaryColor: primary),
+                              ),
                       ),
                       const SizedBox(height: 18),
-                      const Text(
-                        'NuwoPos Mobile',
-                        style: TextStyle(
+                      Text(
+                        _brandName,
+                        style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
