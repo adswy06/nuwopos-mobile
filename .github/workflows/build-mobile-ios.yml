@@ -12,6 +12,8 @@ on:
           - stg
           - dev
           - prod
+  push:
+    branches: [main]
 
 jobs:
   build-ios:
