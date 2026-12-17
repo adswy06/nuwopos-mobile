@@ -21,6 +21,8 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _error;
   String _brandName = 'NuwoPos Mobile';
   String? _brandLogoUrl;
+  bool _showDemoAccounts =
+      AppConfig.flavor.toLowerCase() != 'prod' && AppConfig.flavor.toLowerCase() != 'production';
 
   @override
   void initState() {
@@ -44,6 +46,11 @@ class _LoginScreenState extends State<LoginScreen> {
           _brandName = data['name'].toString();
         }
         _brandLogoUrl = (logo != null && logo.isNotEmpty) ? logo : null;
+        if (data.containsKey('show_demo_accounts')) {
+          _showDemoAccounts = data['show_demo_accounts'] == true &&
+              AppConfig.flavor.toLowerCase() != 'prod' &&
+              AppConfig.flavor.toLowerCase() != 'production';
+        }
       });
     } catch (_) {}
   }
@@ -239,45 +246,47 @@ class _LoginScreenState extends State<LoginScreen> {
                             validator: (v) => (v == null || v.isEmpty) ? 'Kata sandi wajib diisi' : null,
                           ),
                           const SizedBox(height: 16),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                          if (_showDemoAccounts) ...[
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Row(
+                                    children: [
+                                      Icon(Icons.bolt_rounded, size: 16, color: Color(0xFF2563EB)),
+                                      SizedBox(width: 6),
+                                      Text(
+                                        'Wizard Testing (Isi Cepat Akun Demo)',
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: _demoAccounts
+                                        .map(
+                                          (d) => ChoiceChip(
+                                            label: Text(d.label, style: const TextStyle(fontSize: 12)),
+                                            selected: _selectedDemo == d.label,
+                                            visualDensity: VisualDensity.compact,
+                                            onSelected: (_) => _fillDemo(d),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                ],
+                              ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Row(
-                                  children: [
-                                    Icon(Icons.bolt_rounded, size: 16, color: Color(0xFF2563EB)),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      'Wizard Testing (Isi Cepat Akun Demo)',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: _demoAccounts
-                                      .map(
-                                        (d) => ChoiceChip(
-                                          label: Text(d.label, style: const TextStyle(fontSize: 12)),
-                                          selected: _selectedDemo == d.label,
-                                          visualDensity: VisualDensity.compact,
-                                          onSelected: (_) => _fillDemo(d),
-                                        ),
-                                      )
-                                      .toList(),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 18),
+                            const SizedBox(height: 18),
+                          ],
                           SizedBox(
                             height: 52,
                             child: FilledButton(
