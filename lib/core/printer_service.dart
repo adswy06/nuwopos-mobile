@@ -29,7 +29,11 @@ class PrinterService extends ChangeNotifier {
     savedMac = await _storage.read(key: _macKey);
     savedName = await _storage.read(key: _nameKey);
     paperSize = (await _storage.read(key: _paperKey)) ?? '58mm';
-    connected = await PrintBluetoothThermal.connectionStatus;
+    try {
+      connected = await PrintBluetoothThermal.connectionStatus;
+    } catch (_) {
+      connected = false;
+    }
     notifyListeners();
   }
 

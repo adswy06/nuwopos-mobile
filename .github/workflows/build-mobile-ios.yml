@@ -1,0 +1,72 @@
+name: Build Mobile iOS (IPA)
+
+on:
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: 'Environment flavor to build'
+        required: true
+        default: 'stg'
+        type: choice
+        options:
+          - stg
+          - dev
+          - prod
+
+jobs:
+  build-ios:
+    name: Build iOS IPA (NuwoPos Mobile)
+    runs-on: macos-latest
+    env:
+      FLAVOR: ${{ github.event.inputs.flavor || 'stg' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+          cache: true
+
+      - name: Generate iOS project & permissions
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: bash scripts/setup_ios.sh
+
+      - name: Install dependencies, generate iOS icons & analyze
+        run: |
+          flutter pub get
+          cat << 'EOF' > flutter_launcher_icons_ios.yaml
+          flutter_launcher_icons:
+            android: false
+            ios: true
+            remove_alpha_ios: true
+            image_path: "assets/icon.png"
+          EOF
+          dart run flutter_launcher_icons -f flutter_launcher_icons_ios.yaml
+          rm -f flutter_launcher_icons_ios.yaml
+          flutter analyze
+
+      - name: Build iOS Release (${{ env.FLAVOR }})
+        run: |
+          if [ -f ios/Podfile ]; then
+            sed -i '' "s/^# *platform :ios, .*/platform :ios, '15.0'/" ios/Podfile || true
+            sed -i '' "s/^platform :ios, .*/platform :ios, '15.0'/" ios/Podfile || true
+          fi
+          flutter build ios --release --no-codesign -t "lib/main_${{ env.FLAVOR }}.dart"
+
+      - name: Package Unsigned IPA
+        run: |
+          mkdir -p build/ios/ipa/Payload
+          cp -r build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          (cd build/ios/ipa && zip -r "nuwopos-mobile-${{ env.FLAVOR }}-unsigned.ipa" Payload)
+
+      - name: Upload iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuwopos-mobile-${{ env.FLAVOR }}-ios-ipa
+          path: build/ios/ipa/nuwopos-mobile-${{ env.FLAVOR }}-unsigned.ipa
+          retention-days: 30

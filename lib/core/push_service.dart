@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'api_client.dart';
 
 class PushService {
@@ -46,11 +47,12 @@ class PushService {
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission(alert: true, badge: true, sound: true);
 
+      final platform = defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
       final fcmToken = await messaging.getToken();
       if (fcmToken != null && fcmToken.isNotEmpty) {
         await api.dio.post('/hr/device-token', data: {
           'token': fcmToken,
-          'platform': 'android',
+          'platform': platform,
         });
       }
 
@@ -58,7 +60,7 @@ class PushService {
         try {
           await api.dio.post('/hr/device-token', data: {
             'token': newToken,
-            'platform': 'android',
+            'platform': platform,
           });
         } catch (_) {}
       });
