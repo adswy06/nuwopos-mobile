@@ -429,12 +429,12 @@ class _PosScreenState extends State<PosScreen> {
                               : ListView(
                                   padding: const EdgeInsets.all(12),
                                   children: _cart.values.map((line) {
-                                    final pId = AppConfig.asInt(line.product['id']);
+                                    final pId = line.productId;
                                     return ListTile(
                                       dense: true,
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                                      title: Text(line.product['name'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                      subtitle: Text(AppConfig.formatRp(line.unitPrice)),
+                                      title: Text(line.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                      subtitle: Text(AppConfig.formatRp(line.price)),
                                       trailing: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
