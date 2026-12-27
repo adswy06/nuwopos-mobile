@@ -4,6 +4,7 @@ import '../../core/api_client.dart';
 import '../../core/app_toast.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
+import '../../core/responsive.dart';
 import '../../core/printer_service.dart';
 import '../../core/skeleton.dart';
 
@@ -163,32 +164,10 @@ class _PosScreenState extends State<PosScreen> {
     final outletName = auth.activeOutlet?['name']?.toString() ?? 'Cabang';
     final color = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Kasir (POS)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            Text(outletName, style: TextStyle(fontSize: 12, color: color.onSurfaceVariant)),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-              ),
-              onPressed: _openBillsSheet,
-              icon: const Icon(Icons.receipt_long_rounded, size: 17),
-              label: Text('Open Bill (${_openBills.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-            ),
-          ),
-          IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _fetchCatalog, tooltip: 'Muat ulang'),
-        ],
-      ),
-      body: Column(
+    final isSplitTablet = MediaQuery.sizeOf(context).width >= 720;
+    final gridCols = Responsive.gridColumns(context, phone: 2, tablet: 3, wide: 4);
+
+    final catalogColumn = Column(
         children: [
           if (_activeOpenBill != null)
             Container(
@@ -271,9 +250,9 @@ class _PosScreenState extends State<PosScreen> {
                         ),
                       )
                     : GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                        padding: EdgeInsets.fromLTRB(12, 8, 12, isSplitTablet ? 16 : 90),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: gridCols,
                           mainAxisSpacing: 10,
                           crossAxisSpacing: 10,
                           childAspectRatio: 0.80,
@@ -389,8 +368,136 @@ class _PosScreenState extends State<PosScreen> {
                       ),
           ),
         ],
+      );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Kasir (POS)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text(outletName, style: TextStyle(fontSize: 12, color: color.onSurfaceVariant)),
+          ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+              onPressed: _openBillsSheet,
+              icon: const Icon(Icons.receipt_long_rounded, size: 17),
+              label: Text('Open Bill (${_openBills.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            ),
+          ),
+          IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: _fetchCatalog, tooltip: 'Muat ulang'),
+        ],
       ),
-      bottomSheet: _cart.isEmpty
+      body: isSplitTablet
+          ? Row(
+              children: [
+                Expanded(child: catalogColumn),
+                const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+                SizedBox(
+                  width: 340,
+                  child: Container(
+                    color: Colors.white,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Keranjang', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              Text('$_totalItems item', style: TextStyle(fontSize: 12.5, color: color.onSurfaceVariant)),
+                            ],
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        Expanded(
+                          child: _cart.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    'Ketuk produk di kiri untuk menambahkan ke pesanan',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontSize: 13, color: color.onSurfaceVariant),
+                                  ),
+                                )
+                              : ListView(
+                                  padding: const EdgeInsets.all(12),
+                                  children: _cart.values.map((line) {
+                                    final pId = AppConfig.asInt(line.product['id']);
+                                    return ListTile(
+                                      dense: true,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                      title: Text(line.product['name'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                      subtitle: Text(AppConfig.formatRp(line.unitPrice)),
+                                      trailing: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            visualDensity: VisualDensity.compact,
+                                            icon: const Icon(Icons.remove_circle_outline, size: 20),
+                                            onPressed: () => setState(() {
+                                              if (line.qty <= 1) {
+                                                _cart.remove(pId);
+                                              } else {
+                                                line.qty -= 1;
+                                              }
+                                            }),
+                                          ),
+                                          Text('${line.qty}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                          IconButton(
+                                            visualDensity: VisualDensity.compact,
+                                            icon: const Icon(Icons.add_circle_outline, size: 20),
+                                            onPressed: () => setState(() => line.qty += 1),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                        ),
+                        if (_cart.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: color.surface,
+                              border: Border(top: BorderSide(color: color.outlineVariant)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text('Subtotal', style: TextStyle(fontWeight: FontWeight.w600)),
+                                    Text(AppConfig.formatRp(_cartSubtotal), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  height: 46,
+                                  child: FilledButton.icon(
+                                    onPressed: _openCheckoutSheet,
+                                    icon: const Icon(Icons.arrow_forward_rounded),
+                                    label: Text(_activeOpenBill != null ? 'Tambah ke Bill' : 'Lanjut Pesanan'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : catalogColumn,
+      bottomSheet: isSplitTablet || _cart.isEmpty
           ? null
           : SafeArea(
               child: Container(

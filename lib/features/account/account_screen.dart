@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/app_toast.dart';
 import '../../core/auth_provider.dart';
+import '../../core/responsive.dart';
 import '../../core/config.dart';
 import '../../core/printer_service.dart';
 
@@ -90,7 +91,9 @@ class AccountScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Akun & Perangkat', style: TextStyle(fontWeight: FontWeight.bold))),
-      body: ListView(
+      body: CenteredMaxWidth(
+        maxWidth: 760,
+        child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Container(
@@ -308,6 +311,7 @@ class AccountScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

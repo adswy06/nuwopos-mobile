@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
+import '../../core/responsive.dart';
 import '../../core/skeleton.dart';
 
 class OwnerDashboardScreen extends StatefulWidget {
@@ -80,7 +81,9 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
               ? Center(child: Text(_error!))
               : RefreshIndicator(
                   onRefresh: _loadDashboard,
-                  child: ListView(
+                  child: CenteredMaxWidth(
+                    maxWidth: 960,
+                    child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
                       Container(
@@ -303,6 +306,7 @@ class _OwnerDashboardScreenState extends State<OwnerDashboardScreen> {
                           ),
                         ),
                     ],
+                  ),
                   ),
                 ),
     );

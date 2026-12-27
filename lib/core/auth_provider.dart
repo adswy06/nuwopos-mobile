@@ -97,11 +97,17 @@ class AuthProvider extends ChangeNotifier {
   void _applyProfile(Map<String, dynamic> data, {int? preferredOutletId}) {
     user = data['user'] as Map<String, dynamic>?;
     tenant = data['tenant'] as Map<String, dynamic>?;
-    roleName = (data['role'] ?? '').toString();
-    permissions = List<String>.from(data['permissions'] ?? const []);
+    final rawRole = data['role'];
+    if (rawRole is Map) {
+      roleName = (rawRole['name'] ?? '').toString();
+      permissions = List<String>.from(rawRole['permissions'] ?? const []);
+    } else {
+      roleName = (rawRole ?? '').toString();
+      permissions = List<String>.from(data['permissions'] ?? const []);
+    }
     outlets = List<Map<String, dynamic>>.from(
       (data['outlets'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)),
-    );
+    ).where((o) => o['is_active'] != false).toList();
     activeOutletId = (preferredOutletId != null && outlets.any((o) => AppConfig.asInt(o['id']) == preferredOutletId))
         ? preferredOutletId
         : (outlets.isNotEmpty ? AppConfig.asInt(outlets.first['id']) : null);

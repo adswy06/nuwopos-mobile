@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth_provider.dart';
 import '../../core/push_service.dart';
+import '../../core/responsive.dart';
 import '../account/account_screen.dart';
 import '../dashboard/owner_dashboard_screen.dart';
 import '../hr/attendance_screen.dart';
@@ -236,134 +237,164 @@ class _MainShellState extends State<MainShell> {
 
     final bannerMsg = _activeBanner;
     final bannerMeta = bannerMsg != null ? _metaForType((bannerMsg.data['type'] ?? '').toString()) : null;
+    final isTablet = Responsive.isTablet(context);
+    final isWide = MediaQuery.sizeOf(context).width >= 1000;
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          IndexedStack(
-            index: safeIndex,
-            children: tabs.map((t) => t.page).toList(),
-          ),
-          if (bannerMsg != null && bannerMeta != null)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                  child: Material(
-                    elevation: 10,
-                    shadowColor: Colors.black.withValues(alpha: 0.2),
+    final bodyStack = Stack(
+      children: [
+        IndexedStack(
+          index: safeIndex,
+          children: tabs.map((t) => t.page).toList(),
+        ),
+        if (bannerMsg != null && bannerMeta != null)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: Material(
+                  elevation: 10,
+                  shadowColor: Colors.black.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.white,
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(16),
-                    color: Colors.white,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => _handleNotificationTap(bannerMsg),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: bannerMeta.color.withValues(alpha: 0.35), width: 1.5),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(9),
-                              decoration: BoxDecoration(
-                                color: bannerMeta.color.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(bannerMeta.icon, color: bannerMeta.color, size: 22),
+                    onTap: () => _handleNotificationTap(bannerMsg),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: bannerMeta.color.withValues(alpha: 0.35), width: 1.5),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(9),
+                            decoration: BoxDecoration(
+                              color: bannerMeta.color.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: bannerMeta.color.withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(6),
-                                        ),
-                                        child: Text(
-                                          bannerMeta.label,
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            color: bannerMeta.color,
-                                          ),
+                            child: Icon(bannerMeta.icon, color: bannerMeta.color, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: bannerMeta.color.withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        bannerMeta.label,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: bannerMeta.color,
                                         ),
                                       ),
-                                      const SizedBox(width: 6),
-                                      const Text(
-                                        'Ketuk untuk buka',
-                                        style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    bannerMsg.notification?.title ?? 'Notifikasi Baru',
-                                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  if ((bannerMsg.notification?.body ?? '').isNotEmpty) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      bannerMsg.notification!.body!,
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Text(
+                                      'Ketuk untuk buka',
+                                      style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
                                     ),
                                   ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  bannerMsg.notification?.title ?? 'Notifikasi Baru',
+                                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if ((bannerMsg.notification?.body ?? '').isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    bannerMsg.notification!.body!,
+                                    style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ],
-                              ),
+                              ],
                             ),
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
-                              onPressed: _dismissBanner,
-                            ),
-                          ],
-                        ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
+                            onPressed: _dismissBanner,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-        ],
-      ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-        ),
-        child: NavigationBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          indicatorColor: primary.withValues(alpha: 0.12),
-          selectedIndex: safeIndex,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          destinations: tabs
-              .map(
-                (t) => NavigationDestination(
-                  icon: Icon(t.icon, color: const Color(0xFF64748B)),
-                  selectedIcon: Icon(t.activeIcon, color: primary),
-                  label: t.label,
+          ),
+      ],
+    );
+
+    return Scaffold(
+      body: isTablet
+          ? Row(
+              children: [
+                NavigationRail(
+                  backgroundColor: Colors.white,
+                  extended: isWide,
+                  selectedIndex: safeIndex,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  indicatorColor: primary.withValues(alpha: 0.12),
+                  labelType: isWide ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                  destinations: tabs
+                      .map(
+                        (t) => NavigationRailDestination(
+                          icon: Icon(t.icon, color: const Color(0xFF64748B)),
+                          selectedIcon: Icon(t.activeIcon, color: primary),
+                          label: Text(t.label),
+                        ),
+                      )
+                      .toList(),
                 ),
-              )
-              .toList(),
-        ),
-      ),
+                const VerticalDivider(width: 1, thickness: 1, color: Color(0xFFE2E8F0)),
+                Expanded(child: bodyStack),
+              ],
+            )
+          : bodyStack,
+      bottomNavigationBar: isTablet
+          ? null
+          : Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+              ),
+              child: NavigationBar(
+                backgroundColor: Colors.white,
+                elevation: 0,
+                indicatorColor: primary.withValues(alpha: 0.12),
+                selectedIndex: safeIndex,
+                onDestinationSelected: (i) => setState(() => _index = i),
+                destinations: tabs
+                    .map(
+                      (t) => NavigationDestination(
+                        icon: Icon(t.icon, color: const Color(0xFF64748B)),
+                        selectedIcon: Icon(t.activeIcon, color: primary),
+                        label: t.label,
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
     );
   }
 }

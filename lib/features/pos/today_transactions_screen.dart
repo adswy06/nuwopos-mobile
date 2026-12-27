@@ -17,11 +17,16 @@ class _TodayTransactionsScreenState extends State<TodayTransactionsScreen> {
   String? _error;
   String _filter = 'all';
   List<Map<String, dynamic>> _rows = [];
+  int? _loadedOutletId;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final outletId = context.watch<AuthProvider>().activeOutletId;
+    if (_loadedOutletId != outletId) {
+      _loadedOutletId = outletId;
+      _load();
+    }
   }
 
   Future<void> _load() async {

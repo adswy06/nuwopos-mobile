@@ -36,19 +36,29 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   List<Map<String, dynamic>> _pendingApprovals = [];
   Map<String, dynamic>? _workHours;
   String _summaryPeriod = 'month';
+  int? _loadedOutletId;
   StreamSubscription<RemoteMessage>? _pushSub;
   StreamSubscription<RemoteMessage>? _pushOpenSub;
 
   @override
   void initState() {
     super.initState();
-    _load();
     _pushSub = PushService.onMessage.listen((_) {
       if (mounted) _load(silent: true);
     });
     _pushOpenSub = PushService.onMessageOpened.listen((_) {
       if (mounted) _load(silent: true);
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final outletId = context.watch<AuthProvider>().activeOutletId;
+    if (_loadedOutletId != outletId) {
+      _loadedOutletId = outletId;
+      _load();
+    }
   }
 
   @override

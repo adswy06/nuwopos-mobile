@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/auth_provider.dart';
 import '../../core/config.dart';
+import '../../core/responsive.dart';
 import '../../core/nuwo_logo.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -175,9 +176,11 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             Transform.translate(
               offset: const Offset(0, -26),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Card(
+              child: CenteredMaxWidth(
+                maxWidth: 480,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Card(
                   elevation: 3,
                   shadowColor: Colors.black.withValues(alpha: 0.08),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -311,6 +314,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
+              ),
               ),
             ),
             const SizedBox(height: 8),
