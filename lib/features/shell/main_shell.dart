@@ -207,7 +207,7 @@ class _MainShellState extends State<MainShell> {
     if (hasMobileNav ? auth.hasPermission('mobile.inventory') : (auth.hasPermission('stock.view') || auth.hasPermission('hpp.view'))) {
       tabs.add((
         key: 'inventory',
-        label: 'Stok & HPP',
+        label: 'Stok',
         icon: Icons.inventory_2_outlined,
         activeIcon: Icons.inventory_2_rounded,
         page: const InventoryHppScreen(),
@@ -378,21 +378,36 @@ class _MainShellState extends State<MainShell> {
                 color: Colors.white,
                 border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
               ),
-              child: NavigationBar(
-                backgroundColor: Colors.white,
-                elevation: 0,
-                indicatorColor: primary.withValues(alpha: 0.12),
-                selectedIndex: safeIndex,
-                onDestinationSelected: (i) => setState(() => _index = i),
-                destinations: tabs
-                    .map(
-                      (t) => NavigationDestination(
-                        icon: Icon(t.icon, color: const Color(0xFF64748B)),
-                        selectedIcon: Icon(t.activeIcon, color: primary),
-                        label: t.label,
-                      ),
-                    )
-                    .toList(),
+              child: NavigationBarTheme(
+                data: NavigationBarThemeData(
+                  height: 66,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                    final selected = states.contains(WidgetState.selected);
+                    return TextStyle(
+                      fontSize: 11,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? primary : const Color(0xFF64748B),
+                      overflow: TextOverflow.ellipsis,
+                    );
+                  }),
+                ),
+                child: NavigationBar(
+                  backgroundColor: Colors.white,
+                  elevation: 0,
+                  indicatorColor: primary.withValues(alpha: 0.12),
+                  selectedIndex: safeIndex,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  destinations: tabs
+                      .map(
+                        (t) => NavigationDestination(
+                          icon: Icon(t.icon, color: const Color(0xFF64748B)),
+                          selectedIcon: Icon(t.activeIcon, color: primary),
+                          label: t.label,
+                        ),
+                      )
+                      .toList(),
+                ),
               ),
             ),
     );

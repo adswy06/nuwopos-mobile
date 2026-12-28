@@ -42,6 +42,9 @@ class _PosScreenState extends State<PosScreen> {
     final outletId = context.watch<AuthProvider>().activeOutletId;
     if (outletId != null && outletId != _loadedOutletId) {
       _loadedOutletId = outletId;
+      _cart.clear();
+      _selectedCategoryId = null;
+      _activeOpenBill = null;
       _fetchCatalog();
     }
   }
