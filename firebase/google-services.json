@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:275562015228:android:2cb28f8cc9ce3a5b8aaa79",
+        "android_client_info": {
+          "package_name": "id.nuwopos.nuwopos_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAENqc5KuINy90D-TxclKk5BMZGRnwb7UE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:275562015228:android:bb0c762ba05fadc58aaa79",
         "android_client_info": {
           "package_name": "id.nuwopos.nuwopos_mobile.stg"
