@@ -28,7 +28,46 @@ if [ -f android/app/google-services.json ]; then
   fi
 fi
 
+if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ] && [ -n "${ANDROID_KEYSTORE_PASS:-}" ] && [ -n "${ANDROID_KEY_ALIAS:-}" ] && [ -n "${ANDROID_KEY_PASS:-}" ]; then
+  echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
+  cat > android/key.properties << EOF
+storePassword=${ANDROID_KEYSTORE_PASS}
+keyPassword=${ANDROID_KEY_PASS}
+keyAlias=${ANDROID_KEY_ALIAS}
+storeFile=release-keystore.jks
+EOF
+fi
+
 if [ -f android/app/build.gradle.kts ]; then
+  if [ -f android/key.properties ]; then
+    cat >> android/app/build.gradle.kts << 'EOF'
+
+import java.util.Properties
+import java.io.FileInputStream
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
+android {
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+            storePassword = keystoreProperties.getProperty("storePassword")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+}
+EOF
+  fi
   cat >> android/app/build.gradle.kts << 'EOF'
 
 android {
