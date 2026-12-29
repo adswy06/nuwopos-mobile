@@ -84,6 +84,7 @@ jobs:
 
       - name: Distribute APK via Firebase App Distribution
         if: steps.fb.outputs.has_dist == 'true'
+        continue-on-error: true
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:
           appId: ${{ secrets.FIREBASE_APP_ID }}
