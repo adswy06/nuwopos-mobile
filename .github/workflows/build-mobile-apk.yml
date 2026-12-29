@@ -13,14 +13,16 @@ on:
           - dev
           - prod
   push:
-    branches: [main]
+    branches: [main, production]
 
 jobs:
   build-apk:
     name: Build Android APK (NuwoPos Mobile)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
-      FLAVOR: ${{ github.event.inputs.flavor || 'stg' }}
+      FLAVOR: ${{ github.event.inputs.flavor || (github.ref == 'refs/heads/production' && 'prod' || 'stg') }}
 
     steps:
       - name: Checkout repository
@@ -59,3 +61,28 @@ jobs:
           name: nuwopos-mobile-${{ env.FLAVOR }}-apk
           path: build/app/outputs/flutter-apk/app-${{ env.FLAVOR }}-release.apk
           retention-days: 30
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ env.FLAVOR }}-latest
+          name: NuwoPos Mobile (${{ env.FLAVOR }}) Latest APK
+          body: Build otomatis dari commit `${{ github.sha }}`.
+          files: build/app/outputs/flutter-apk/app-${{ env.FLAVOR }}-release.apk
+
+      - name: Distribute APK via Firebase App Distribution
+        if: ${{ secrets.FIREBASE_APP_ID != '' && secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FIREBASE_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          groups: testers
+          file: build/app/outputs/flutter-apk/app-${{ env.FLAVOR }}-release.apk
+          releaseNotes: Build otomatis (${{ env.FLAVOR }}) dari commit ${{ github.sha }}
+
+      - name: Send FCM Update Notification to Users
+        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          APK_DOWNLOAD_URL: https://github.com/${{ github.repository }}/releases/download/apk-${{ env.FLAVOR }}-latest/app-${{ env.FLAVOR }}-release.apk
+        run: node scripts/notify_fcm_update.mjs

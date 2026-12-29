@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/auth_provider.dart';
 import '../../core/push_service.dart';
@@ -106,6 +107,13 @@ class _MainShellState extends State<MainShell> {
           icon: Icons.notifications_active_rounded,
           targetKey: 'account',
         );
+      case 'app_update':
+        return (
+          label: 'Update Aplikasi',
+          color: const Color(0xFF0284C7),
+          icon: Icons.system_update_rounded,
+          targetKey: 'account',
+        );
       default:
         return (
           label: 'Notifikasi',
@@ -128,6 +136,7 @@ class _MainShellState extends State<MainShell> {
 
     final title = message.notification?.title ?? 'Notifikasi';
     final body = message.notification?.body ?? '';
+    final downloadUrl = (message.data['download_url'] ?? '').toString().trim();
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -157,8 +166,34 @@ class _MainShellState extends State<MainShell> {
             ),
           ],
         ),
-        content: Text(body.isNotEmpty ? body : 'Notifikasi baru telah diterima.'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(body.isNotEmpty ? body : 'Notifikasi baru telah diterima.'),
+            if (downloadUrl.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text('Link Download APK:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              SelectableText(
+                downloadUrl,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF0284C7)),
+              ),
+            ],
+          ],
+        ),
         actions: [
+          if (downloadUrl.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: downloadUrl));
+                if (ctx.mounted) {
+                  Navigator.pop(ctx);
+                }
+              },
+              icon: const Icon(Icons.copy_rounded, size: 16),
+              label: const Text('Salin Link'),
+            ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Mengerti'),

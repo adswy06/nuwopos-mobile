@@ -46,6 +46,7 @@ class PushService {
 
       final messaging = FirebaseMessaging.instance;
       await messaging.requestPermission(alert: true, badge: true, sound: true);
+      await messaging.subscribeToTopic('app_updates');
 
       final platform = defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
       final fcmToken = await messaging.getToken();
