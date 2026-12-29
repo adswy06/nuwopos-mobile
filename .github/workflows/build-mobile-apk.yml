@@ -70,8 +70,16 @@ jobs:
           body: Build otomatis dari commit `${{ github.sha }}`.
           files: build/app/outputs/flutter-apk/app-${{ env.FLAVOR }}-release.apk
 
+      - name: Check Firebase Secrets
+        id: fb
+        env:
+          FB_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          echo "has_dist=$([ -n "$FB_APP_ID" ] && [ -n "$FB_SA" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
       - name: Distribute APK via Firebase App Distribution
-        if: ${{ secrets.FIREBASE_APP_ID != '' && secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+        if: steps.fb.outputs.has_dist == 'true'
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:
           appId: ${{ secrets.FIREBASE_APP_ID }}
@@ -81,7 +89,6 @@ jobs:
           releaseNotes: Build otomatis (${{ env.FLAVOR }}) dari commit ${{ github.sha }}
 
       - name: Send FCM Update Notification to Users
-        if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           APK_DOWNLOAD_URL: https://github.com/${{ github.repository }}/releases/download/apk-${{ env.FLAVOR }}-latest/app-${{ env.FLAVOR }}-release.apk
