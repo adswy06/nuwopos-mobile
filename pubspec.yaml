@@ -19,6 +19,8 @@ dependencies:
   image: ^4.2.0
   image_picker: ^1.1.2
   intl: ^0.19.0
+  open_filex: ^4.5.0
+  path_provider: ^2.1.5
   print_bluetooth_thermal: ^1.1.4
   provider: ^6.1.2
 

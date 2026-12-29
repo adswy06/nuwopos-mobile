@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../../core/app_updater.dart';
 import '../../core/auth_provider.dart';
 import '../../core/push_service.dart';
 import '../../core/responsive.dart';
@@ -194,10 +195,20 @@ class _MainShellState extends State<MainShell> {
               icon: const Icon(Icons.copy_rounded, size: 16),
               label: const Text('Salin Link'),
             ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Mengerti'),
-          ),
+          if (downloadUrl.isNotEmpty && type == 'app_update')
+            FilledButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                AppUpdater.downloadAndInstall(context, downloadUrl);
+              },
+              icon: const Icon(Icons.system_update_rounded, size: 16),
+              label: const Text('Update Sekarang'),
+            )
+          else
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Mengerti'),
+            ),
         ],
       ),
     );
