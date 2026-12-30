@@ -31,6 +31,7 @@ class _PosScreenState extends State<PosScreen> {
   List<Map<String, dynamic>> _products = [];
   List<Map<String, dynamic>> _openBills = [];
   Map<String, dynamic>? _activeOpenBill;
+  Map<String, dynamic>? _activeShift;
   int? _selectedCategoryId;
   String _search = '';
   final Map<int, _CartLine> _cart = {};
@@ -56,12 +57,14 @@ class _PosScreenState extends State<PosScreen> {
     });
     try {
       final api = context.read<AuthProvider>().api;
-      final [catRes, billsRes] = await Future.wait([
+      final [catRes, billsRes, shiftRes] = await Future.wait([
         api.dio.get('/pos/catalog'),
         api.dio.get('/pos/transactions', queryParameters: {'status': 'open'}),
+        api.dio.get('/pos/shifts/active').catchError((_) => null),
       ]);
       final data = catRes.data['data'] as Map<String, dynamic>;
       final billsList = billsRes.data['data'] as List? ?? [];
+      final shiftData = shiftRes?.data is Map ? (shiftRes!.data['data'] as Map<String, dynamic>?) : null;
       if (mounted) {
         setState(() {
           _categories = List<Map<String, dynamic>>.from(
@@ -73,6 +76,7 @@ class _PosScreenState extends State<PosScreen> {
           _openBills = List<Map<String, dynamic>>.from(
             billsList.map((e) => Map<String, dynamic>.from(e as Map)),
           );
+          _activeShift = shiftData;
         });
       }
     } catch (e) {
@@ -161,6 +165,165 @@ class _PosScreenState extends State<PosScreen> {
     );
   }
 
+  Future<void> _openShiftDialog() async {
+    final cashCtrl = TextEditingController(text: '0');
+    final notesCtrl = TextEditingController();
+    bool saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('Buka Shift Kasir'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: cashCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Modal Awal Kas (Rp)',
+                  prefixText: 'Rp ',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notesCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Catatan (opsional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final amount = double.tryParse(cashCtrl.text.replaceAll(RegExp(r'[^0-9.]'), '')) ?? -1;
+                      if (amount < 0) {
+                        AppToast.error(context, 'Modal awal kas tidak valid.');
+                        return;
+                      }
+                      setModalState(() => saving = true);
+                      try {
+                        final api = context.read<AuthProvider>().api;
+                        final res = await api.dio.post('/pos/shifts/open', data: {
+                          'opening_cash': amount,
+                          if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
+                        });
+                        if (mounted) {
+                          setState(() => _activeShift = res.data['data'] as Map<String, dynamic>?);
+                          Navigator.pop(ctx);
+                          AppToast.success(context, 'Shift kasir berhasil dibuka.', title: 'Buka Kasir');
+                        }
+                      } catch (e) {
+                        if (mounted) AppToast.error(context, ApiClient.extractError(e));
+                      } finally {
+                        if (ctx.mounted) setModalState(() => saving = false);
+                      }
+                    },
+              child: Text(saving ? 'Menyimpan...' : 'Buka Shift'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _closeShiftDialog() async {
+    final shift = _activeShift;
+    if (shift == null) return;
+    final cashCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    bool saving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          title: const Text('Tutup Shift Kasir'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Modal Awal: ${AppConfig.formatRp(shift['opening_cash'])}',
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: cashCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Kas Aktual di Laci (Rp)',
+                  prefixText: 'Rp ',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notesCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Catatan Tutup Shift (opsional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+              onPressed: saving
+                  ? null
+                  : () async {
+                      final amount = double.tryParse(cashCtrl.text.replaceAll(RegExp(r'[^0-9.]'), '')) ?? -1;
+                      if (amount < 0) {
+                        AppToast.error(context, 'Nominal kas aktual tidak valid.');
+                        return;
+                      }
+                      setModalState(() => saving = true);
+                      try {
+                        final api = context.read<AuthProvider>().api;
+                        final res = await api.dio.post('/pos/shifts/close', data: {
+                          'actual_cash': amount,
+                          if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
+                        });
+                        final closed = res.data['data'] as Map<String, dynamic>?;
+                        final variance = closed?['variance'];
+                        if (mounted) {
+                          setState(() => _activeShift = null);
+                          Navigator.pop(ctx);
+                          AppToast.success(
+                            context,
+                            'Shift ditutup. Selisih kas: ${AppConfig.formatRp(variance ?? 0)}',
+                            title: 'Tutup Kasir',
+                          );
+                        }
+                      } catch (e) {
+                        if (mounted) AppToast.error(context, ApiClient.extractError(e));
+                      } finally {
+                        if (ctx.mounted) setModalState(() => saving = false);
+                      }
+                    },
+              child: Text(saving ? 'Menyimpan...' : 'Tutup Shift'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -172,6 +335,38 @@ class _PosScreenState extends State<PosScreen> {
 
     final catalogColumn = Column(
         children: [
+          if (!_loading && _error == null && _activeShift == null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.orange.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.orange.shade300),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.lock_clock_rounded, size: 18, color: Colors.orange.shade900),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Shift kasir belum dibuka. Buka shift dulu sebelum transaksi.',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.orange.shade900),
+                    ),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: Colors.orange.shade700,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    onPressed: _openShiftDialog,
+                    child: const Text('Buka Kasir', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+            ),
           if (_activeOpenBill != null)
             Container(
               width: double.infinity,
@@ -383,6 +578,23 @@ class _PosScreenState extends State<PosScreen> {
           ],
         ),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                backgroundColor: _activeShift == null ? Colors.orange.shade100 : Colors.green.shade100,
+                foregroundColor: _activeShift == null ? Colors.orange.shade900 : Colors.green.shade900,
+              ),
+              onPressed: _activeShift == null ? _openShiftDialog : _closeShiftDialog,
+              icon: Icon(_activeShift == null ? Icons.lock_open_rounded : Icons.point_of_sale_rounded, size: 16),
+              label: Text(
+                _activeShift == null ? 'Buka Kasir' : 'Tutup Kasir',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 4),
             child: FilledButton.tonalIcon(
