@@ -57,14 +57,19 @@ class _PosScreenState extends State<PosScreen> {
     });
     try {
       final api = context.read<AuthProvider>().api;
-      final [catRes, billsRes, shiftRes] = await Future.wait([
+      final [catRes, billsRes] = await Future.wait([
         api.dio.get('/pos/catalog'),
         api.dio.get('/pos/transactions', queryParameters: {'status': 'open'}),
-        api.dio.get('/pos/shifts/active').catchError((_) => null),
       ]);
+      Map<String, dynamic>? shiftData;
+      try {
+        final shiftRes = await api.dio.get('/pos/shifts/active');
+        if (shiftRes.data is Map && shiftRes.data['data'] is Map) {
+          shiftData = Map<String, dynamic>.from(shiftRes.data['data'] as Map);
+        }
+      } catch (_) {}
       final data = catRes.data['data'] as Map<String, dynamic>;
       final billsList = billsRes.data['data'] as List? ?? [];
-      final shiftData = shiftRes?.data is Map ? (shiftRes!.data['data'] as Map<String, dynamic>?) : null;
       if (mounted) {
         setState(() {
           _categories = List<Map<String, dynamic>>.from(
@@ -220,11 +225,13 @@ class _PosScreenState extends State<PosScreen> {
                         });
                         if (mounted) {
                           setState(() => _activeShift = res.data['data'] as Map<String, dynamic>?);
+                        }
+                        if (ctx.mounted) {
                           Navigator.pop(ctx);
-                          AppToast.success(context, 'Shift kasir berhasil dibuka.', title: 'Buka Kasir');
+                          AppToast.success(ctx, 'Shift kasir berhasil dibuka.', title: 'Buka Kasir');
                         }
                       } catch (e) {
-                        if (mounted) AppToast.error(context, ApiClient.extractError(e));
+                        if (ctx.mounted) AppToast.error(ctx, ApiClient.extractError(e));
                       } finally {
                         if (ctx.mounted) setModalState(() => saving = false);
                       }
@@ -303,15 +310,17 @@ class _PosScreenState extends State<PosScreen> {
                         final variance = closed?['variance'];
                         if (mounted) {
                           setState(() => _activeShift = null);
+                        }
+                        if (ctx.mounted) {
                           Navigator.pop(ctx);
                           AppToast.success(
-                            context,
+                            ctx,
                             'Shift ditutup. Selisih kas: ${AppConfig.formatRp(variance ?? 0)}',
                             title: 'Tutup Kasir',
                           );
                         }
                       } catch (e) {
-                        if (mounted) AppToast.error(context, ApiClient.extractError(e));
+                        if (ctx.mounted) AppToast.error(ctx, ApiClient.extractError(e));
                       } finally {
                         if (ctx.mounted) setModalState(() => saving = false);
                       }
